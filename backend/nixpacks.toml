@@ -1,0 +1,7 @@
+providers = ["php"]
+
+[phases.build]
+cmds = ["composer install --no-dev --optimize-autoloader --no-interaction"]
+
+[start]
+cmd = "php artisan migrate --force && php artisan config:cache && php artisan serve --host 0.0.0.0 --port ${PORT:-8000}"

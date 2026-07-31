@@ -221,8 +221,7 @@ docker compose exec app php artisan test
 
 ## Demonstração
 
-GIF/vídeo de demonstração: `docs/demo.gif` (link também citado no final deste
-README).
+GIF/vídeo de demonstração: **pendente** — roteiro testado passo a passo em
+[`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md), pronto para gravação (~90s).
 
-Deploy: ver seção de deploy adicionada após publicação (opcional, conforme FAQ do
-desafio).
+Deploy: guia completo em [`docs/DEPLOY.md`](docs/DEPLOY.md) (Railway + Vercel).
