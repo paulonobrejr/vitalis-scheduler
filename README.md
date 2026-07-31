@@ -8,6 +8,8 @@ Realizada, com desvios para Cancelada, Não Compareceu e Remarcada), respeitando
 regras de negócio de conflito de agenda, antecedência de cancelamento e
 rastreabilidade de remarcação.
 
+![Demonstração: login, agendamento, confirmação, cancelamento e visão restrita do profissional](docs/demo.gif)
+
 > O nome "Vitalis" é fictício, criado apenas para este exercício — ver seção 11 do
 > enunciado do desafio.
 
@@ -221,7 +223,11 @@ docker compose exec app php artisan test
 
 ## Demonstração
 
-GIF/vídeo de demonstração: **pendente** — roteiro testado passo a passo em
-[`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md), pronto para gravação (~90s).
+GIF de demonstração: [`docs/demo.gif`](docs/demo.gif) (também embutido no topo
+deste README) — cobre login, agendamento, confirmação, cancelamento com motivo,
+diferenciação visual no histórico ("Cancelada" vs. "Não Compareceu" vs.
+"Remarcada") e a visão restrita do profissional (só a própria agenda). Roteiro
+detalhado, caso quiser regravar com mais cenários, em
+[`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md).
 
 Deploy: guia completo em [`docs/DEPLOY.md`](docs/DEPLOY.md) (Railway + Vercel).
