@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Domain\Appointment\Actions;
+
+use App\Domain\Appointment\AppointmentStatus;
+use App\Models\Appointment;
+use Illuminate\Support\Facades\DB;
+
+class MarkNoShowAction extends TransitionAction
+{
+    public function execute(int $appointmentId, ?int $changedByUserId = null): Appointment
+    {
+        return DB::transaction(function () use ($appointmentId, $changedByUserId) {
+            $appointment = $this->lockAppointment($appointmentId);
+
+            $this->assertTransitionAllowed($appointment, AppointmentStatus::NoShow);
+
+            $appointment->transitionChangedByUserId = $changedByUserId;
+            $appointment->status = AppointmentStatus::NoShow;
+            $appointment->save();
+
+            return $appointment->fresh();
+        });
+    }
+}
