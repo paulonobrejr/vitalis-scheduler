@@ -30,7 +30,7 @@ test('agendar uma consulta dentro da janela de disponibilidade tem sucesso e com
     $practitioner = aPractitionerWithAvailability();
     $patient = Patient::factory()->create();
 
-    $appointment = (new ScheduleAppointmentAction())->execute(
+    $appointment = (new ScheduleAppointmentAction)->execute(
         $patient->id,
         $practitioner->id,
         aWeekdaySlot(),
@@ -45,7 +45,7 @@ test('agendar fora da janela de disponibilidade do profissional falha', function
     $practitioner = aPractitionerWithAvailability();
     $patient = Patient::factory()->create();
 
-    (new ScheduleAppointmentAction())->execute(
+    (new ScheduleAppointmentAction)->execute(
         $patient->id,
         $practitioner->id,
         aWeekdaySlot(hour: 22), // fora do expediente 08h-18h
@@ -55,7 +55,7 @@ test('agendar fora da janela de disponibilidade do profissional falha', function
 test('confirmar uma consulta agendada tem sucesso e registra o historico', function () {
     $practitioner = aPractitionerWithAvailability();
     $patient = Patient::factory()->create();
-    $appointment = (new ScheduleAppointmentAction())->execute($patient->id, $practitioner->id, aWeekdaySlot());
+    $appointment = (new ScheduleAppointmentAction)->execute($patient->id, $practitioner->id, aWeekdaySlot());
 
     $confirmed = app(ConfirmAppointmentAction::class)->execute($appointment->id);
 
@@ -69,11 +69,11 @@ test('confirmar uma consulta agendada tem sucesso e registra o historico', funct
 test('ciclo completo: agendada -> confirmada -> em atendimento -> realizada', function () {
     $practitioner = aPractitionerWithAvailability();
     $patient = Patient::factory()->create();
-    $appointment = (new ScheduleAppointmentAction())->execute($patient->id, $practitioner->id, aWeekdaySlot());
+    $appointment = (new ScheduleAppointmentAction)->execute($patient->id, $practitioner->id, aWeekdaySlot());
 
     app(ConfirmAppointmentAction::class)->execute($appointment->id);
-    (new StartAppointmentAction())->execute($appointment->id);
-    $completed = (new CompleteAppointmentAction())->execute($appointment->id);
+    (new StartAppointmentAction)->execute($appointment->id);
+    $completed = (new CompleteAppointmentAction)->execute($appointment->id);
 
     expect($completed->status)->toBe(AppointmentStatus::Completed)
         ->and($completed->statusHistories()->count())->toBe(4);
@@ -82,7 +82,7 @@ test('ciclo completo: agendada -> confirmada -> em atendimento -> realizada', fu
 test('nao e possivel pular direto de agendada para em atendimento', function () {
     $appointment = Appointment::factory()->create(['status' => AppointmentStatus::Scheduled]);
 
-    (new StartAppointmentAction())->execute($appointment->id);
+    (new StartAppointmentAction)->execute($appointment->id);
 })->throws(InvalidTransitionException::class);
 
 test('estados finais nao aceitam nenhuma nova transicao', function () {
@@ -137,7 +137,7 @@ test('cancelamento com mais de 24h de antecedencia nao e em cima da hora', funct
 test('marcar nao compareceu so e permitido a partir de confirmada', function () {
     $appointment = Appointment::factory()->confirmed()->create();
 
-    $result = (new MarkNoShowAction())->execute($appointment->id);
+    $result = (new MarkNoShowAction)->execute($appointment->id);
 
     expect($result->status)->toBe(AppointmentStatus::NoShow);
 });

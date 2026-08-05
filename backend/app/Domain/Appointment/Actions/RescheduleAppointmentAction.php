@@ -18,9 +18,7 @@ use Illuminate\Support\Facades\DB;
  */
 class RescheduleAppointmentAction extends TransitionAction
 {
-    public function __construct(private readonly AppointmentNotifier $notifier)
-    {
-    }
+    public function __construct(private readonly AppointmentNotifier $notifier) {}
 
     public function execute(int $appointmentId, Carbon $newScheduledAt, ?int $changedByUserId = null): Appointment
     {
@@ -32,7 +30,7 @@ class RescheduleAppointmentAction extends TransitionAction
             $practitioner = Practitioner::findOrFail($original->practitioner_id);
 
             if (! $practitioner->hasAvailabilityFor($newScheduledAt, $original->duration_minutes)) {
-                throw new OutsideAvailabilityException();
+                throw new OutsideAvailabilityException;
             }
 
             $newAppointment = Appointment::create([

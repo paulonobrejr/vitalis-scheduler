@@ -23,9 +23,7 @@ class AppointmentStatusChangedNotification extends Notification implements Shoul
 
     public int $backoff = 30;
 
-    public function __construct(private readonly Appointment $appointment)
-    {
-    }
+    public function __construct(private readonly Appointment $appointment) {}
 
     /**
      * @return array<int, string>

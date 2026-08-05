@@ -12,7 +12,7 @@ test('profissional so ve as proprias consultas na listagem', function () {
     $userA = User::factory()->practitionerUser($practitionerA)->create();
 
     $slot = Carbon::now()->next(Carbon::TUESDAY)->setTime(10, 0);
-    $schedule = new ScheduleAppointmentAction();
+    $schedule = new ScheduleAppointmentAction;
     $schedule->execute(Patient::factory()->create()->id, $practitionerA->id, $slot);
     $schedule->execute(Patient::factory()->create()->id, $practitionerB->id, $slot->copy()->addHour());
 
@@ -29,7 +29,7 @@ test('profissional nao pode movimentar consulta de outro profissional', function
     $userA = User::factory()->practitionerUser($practitionerA)->create();
 
     $slot = Carbon::now()->next(Carbon::TUESDAY)->setTime(10, 0);
-    $appointment = (new ScheduleAppointmentAction())->execute(Patient::factory()->create()->id, $practitionerB->id, $slot);
+    $appointment = (new ScheduleAppointmentAction)->execute(Patient::factory()->create()->id, $practitionerB->id, $slot);
 
     $response = $this->actingAs($userA)->postJson("/api/appointments/{$appointment->id}/confirm");
 

@@ -19,9 +19,7 @@ use Illuminate\Support\Facades\DB;
  */
 class ConfirmAppointmentAction extends TransitionAction
 {
-    public function __construct(private readonly AppointmentNotifier $notifier)
-    {
-    }
+    public function __construct(private readonly AppointmentNotifier $notifier) {}
 
     public function execute(int $appointmentId, ?int $changedByUserId = null): Appointment
     {
@@ -39,7 +37,7 @@ class ConfirmAppointmentAction extends TransitionAction
                 ->exists();
 
             if ($conflict) {
-                throw new ScheduleConflictException();
+                throw new ScheduleConflictException;
             }
 
             $appointment->transitionChangedByUserId = $changedByUserId;
@@ -52,7 +50,7 @@ class ConfirmAppointmentAction extends TransitionAction
                 // no momento da checagem acima (ambas ainda "scheduled"), entao a
                 // consulta de conflito nao encontrou nada para travar. A unique
                 // constraint do banco e quem realmente arbitra esse caso.
-                throw new ScheduleConflictException();
+                throw new ScheduleConflictException;
             }
 
             return $appointment->fresh();

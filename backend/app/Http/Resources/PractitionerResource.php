@@ -2,11 +2,12 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Practitioner;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * @mixin \App\Models\Practitioner
+ * @mixin Practitioner
  */
 class PractitionerResource extends JsonResource
 {

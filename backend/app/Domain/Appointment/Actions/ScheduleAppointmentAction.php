@@ -30,7 +30,7 @@ class ScheduleAppointmentAction
             $practitioner = Practitioner::findOrFail($practitionerId);
 
             if (! $practitioner->hasAvailabilityFor($scheduledAt, $durationMinutes)) {
-                throw new OutsideAvailabilityException();
+                throw new OutsideAvailabilityException;
             }
 
             return Appointment::create([

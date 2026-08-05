@@ -39,7 +39,7 @@ test('uma falha ao agendar nao dispara nenhuma notificacao', function () {
 
     try {
         app(CancelAppointmentAction::class)->execute(999999, CancellationInitiator::Patient, 'inexistente');
-    } catch (\Throwable) {
+    } catch (Throwable) {
         // esperado: consulta nao existe
     }
 
