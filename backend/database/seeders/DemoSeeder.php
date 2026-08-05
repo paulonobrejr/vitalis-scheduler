@@ -18,7 +18,7 @@ class DemoSeeder extends Seeder
     public function run(): void
     {
         if (User::where('email', 'recepcao@vitalis.example')->exists()) {
-            $this->command?->info('Dados de demonstração já existem, seed ignorado.');
+            $this->command->info('Dados de demonstração já existem, seed ignorado.');
 
             return;
         }
@@ -42,8 +42,8 @@ class DemoSeeder extends Seeder
 
         $this->call(DemoAppointmentsSeeder::class);
 
-        $this->command?->info("Usuários de demonstração:\n"
+        $this->command->info("Usuários de demonstração:\n"
             ."  recepção: {$reception->email} / password\n"
-            ."  profissional: profissional@vitalis.example / password");
+            .'  profissional: profissional@vitalis.example / password');
     }
 }

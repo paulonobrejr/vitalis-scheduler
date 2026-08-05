@@ -15,6 +15,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+/**
+ * @property AppointmentStatus $status
+ * @property CancellationInitiator|null $cancellation_initiator
+ * @property Carbon $scheduled_at
+ * @property Carbon|null $cancelled_at
+ */
 #[ObservedBy(AppointmentObserver::class)]
 class Appointment extends Model
 {

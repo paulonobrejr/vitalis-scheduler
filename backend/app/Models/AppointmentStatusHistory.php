@@ -6,6 +6,11 @@ use App\Domain\Appointment\AppointmentStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property AppointmentStatus|null $from_status
+ * @property AppointmentStatus $to_status
+ * @property \Illuminate\Support\Carbon $created_at
+ */
 class AppointmentStatusHistory extends Model
 {
     public $timestamps = false;
