@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useDirectoryStore } from '../stores/directory'
+import { useDialogA11y } from '../composables/useDialogA11y'
 
 const emit = defineEmits<{
   confirm: [payload: { patient_id: number; practitioner_id: number; scheduled_at: string }]
   close: []
 }>()
+
+useDialogA11y(() => emit('close'))
 
 const directory = useDirectoryStore()
 
@@ -34,8 +37,15 @@ function submit() {
 
 <template>
   <div class="overlay" @click.self="emit('close')">
-    <div class="dialog" role="dialog" aria-modal="true">
-      <h3>Agendar consulta</h3>
+    <div
+      ref="dialog"
+      class="dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="schedule-dialog-title"
+      tabindex="-1"
+    >
+      <h3 id="schedule-dialog-title">Agendar consulta</h3>
 
       <label class="field">
         Paciente

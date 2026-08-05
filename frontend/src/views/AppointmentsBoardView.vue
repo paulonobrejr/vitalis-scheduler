@@ -60,7 +60,14 @@ function showToast(message: string, kind: 'error' | 'success') {
 }
 
 function extractErrorMessage(err: unknown, fallback: string): string {
-  const anyErr = err as { response?: { data?: { message?: string } } }
+  const anyErr = err as {
+    response?: { data?: { message?: string; errors?: Record<string, string[]> } }
+  }
+  const errors = anyErr.response?.data?.errors
+  if (errors) {
+    const firstMessage = Object.values(errors)[0]?.[0]
+    if (firstMessage) return firstMessage
+  }
   return anyErr.response?.data?.message ?? fallback
 }
 
@@ -194,7 +201,9 @@ function logout() {
       @confirm="confirmSchedule"
     />
 
-    <div v-if="toast" class="toast" :class="toast.kind">{{ toast.message }}</div>
+    <div v-if="toast" class="toast" :class="toast.kind" role="status" aria-live="polite">
+      {{ toast.message }}
+    </div>
   </div>
 </template>
 

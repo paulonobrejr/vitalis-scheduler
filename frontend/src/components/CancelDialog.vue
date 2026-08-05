@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import type { Appointment } from '../types/api'
+import { useDialogA11y } from '../composables/useDialogA11y'
 
 const props = defineProps<{
   appointment: Appointment
@@ -10,6 +11,8 @@ const emit = defineEmits<{
   confirm: [initiator: 'patient' | 'clinic', reason: string]
   close: []
 }>()
+
+useDialogA11y(() => emit('close'))
 
 const initiator = ref<'patient' | 'clinic'>('patient')
 const reason = ref('')
@@ -26,8 +29,15 @@ function submit() {
 
 <template>
   <div class="overlay" @click.self="emit('close')">
-    <div class="dialog" role="dialog" aria-modal="true">
-      <h3>Cancelar consulta</h3>
+    <div
+      ref="dialog"
+      class="dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cancel-dialog-title"
+      tabindex="-1"
+    >
+      <h3 id="cancel-dialog-title">Cancelar consulta</h3>
       <p class="subtitle">
         {{ props.appointment.patient.name }} com {{ props.appointment.practitioner.name }}
       </p>
