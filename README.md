@@ -22,7 +22,6 @@ rastreabilidade de remarcação.
 - [Regras de negócio e onde encontrá-las](#regras-de-negócio-e-onde-encontrá-las)
 - [Obstáculos discutidos](#obstáculos-discutidos)
 - [Testes](#testes)
-- [O que eu faria diferente com mais tempo](#o-que-eu-faria-diferente-com-mais-tempo)
 - [Limitações conhecidas](#limitações-conhecidas)
 - [Demonstração](#demonstração)
 
@@ -194,20 +193,6 @@ docker compose exec app php artisan test
   própria agenda.
 - `tests/Feature/AppointmentNotificationTest.php` — a notificação certa é
   enfileirada nas transições relevantes.
-
-## O que eu faria diferente com mais tempo
-
-- **Exclusion constraint via `btree_gist`** para cobrir sobreposição de horário com
-  durações diferentes, não apenas mesmo `scheduled_at` exato (ver limitação abaixo).
-- **Paginação e filtros mais ricos** na listagem de consultas (por período, por
-  paciente), preparando o terreno para o cenário de volume 50x maior.
-- **Cadastro de pacientes/profissionais pela interface**: hoje só existe endpoint de
-  API e seed — o desafio permite dados mockados, então priorizei o ciclo de vida da
-  consulta, que é o núcleo do problema.
-- **Broadcasting em tempo real** (Laravel Reverb + Echo) para que o kanban de dois
-  usuários logados simultaneamente reflita mudanças de status sem precisar recarregar.
-- **Rate limiting** nos endpoints de transição, para mitigar tentativas repetidas de
-  confirmação por um cliente com bug.
 
 ## Limitações conhecidas
 
