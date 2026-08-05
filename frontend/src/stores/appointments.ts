@@ -72,6 +72,7 @@ export const useAppointmentsStore = defineStore('appointments', () => {
       scheduled_at: scheduledAt,
     })
     replaceInList(response.data)
+    await fetchDetail(id)
     return response.data
   }
 

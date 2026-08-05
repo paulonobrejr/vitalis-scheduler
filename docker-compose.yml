@@ -5,6 +5,7 @@ services:
       dockerfile: Dockerfile
     volumes:
       - ./backend:/var/www/html
+      - vendor-data:/var/www/html/vendor
     environment:
       - RUN_MIGRATIONS=true
       - SEED_DEMO_DATA=true
@@ -23,6 +24,7 @@ services:
     command: php artisan queue:work redis --sleep=1 --tries=3 --backoff=5
     volumes:
       - ./backend:/var/www/html
+      - vendor-data:/var/www/html/vendor
     depends_on:
       - app
     networks:
@@ -92,3 +94,4 @@ networks:
 
 volumes:
   pgsql-data:
+  vendor-data:
