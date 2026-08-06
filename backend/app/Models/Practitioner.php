@@ -34,11 +34,7 @@ class Practitioner extends Model
         return $this->hasMany(Appointment::class);
     }
 
-    /**
-     * Verifica se o intervalo [inicio, inicio + duracao) cabe inteiramente
-     * dentro de uma janela de atendimento cadastrada para o profissional.
-     * Assume que uma consulta nao atravessa duas janelas nem a meia-noite.
-     */
+    // Assume que a consulta nao atravessa duas janelas nem a meia-noite.
     public function hasAvailabilityFor(Carbon $start, int $durationMinutes): bool
     {
         $end = $start->copy()->addMinutes($durationMinutes);

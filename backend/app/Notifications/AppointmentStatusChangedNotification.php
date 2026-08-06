@@ -9,12 +9,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-/**
- * Roda em fila (ShouldQueue): confirmar, cancelar ou remarcar uma consulta
- * nunca fica esperando o envio do e-mail terminar, e uma eventual falha do
- * servidor de e-mail nao derruba a requisicao nem corrompe o status da
- * consulta - o job so tenta de novo (retry), sem afetar o dominio.
- */
 class AppointmentStatusChangedNotification extends Notification implements ShouldQueue
 {
     use Queueable;

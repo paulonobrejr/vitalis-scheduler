@@ -10,12 +10,8 @@ use App\Models\Practitioner;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Remarca uma consulta: a consulta original e marcada como "Remarcada"
- * (estado final) e uma nova consulta e criada com o novo horario,
- * preservando o registro original em vez de sobrescreve-lo -
- * rastreabilidade exigida pela regra de negocio.
- */
+// A consulta original vira "Rescheduled" (estado final); uma nova consulta e
+// criada com o novo horario, preservando o registro em vez de sobrescreve-lo.
 class RescheduleAppointmentAction extends TransitionAction
 {
     public function __construct(private readonly AppointmentNotifier $notifier) {}

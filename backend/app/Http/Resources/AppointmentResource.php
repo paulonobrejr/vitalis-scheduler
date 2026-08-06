@@ -26,9 +26,7 @@ class AppointmentResource extends JsonResource
             'status' => $this->status->value,
             'status_label' => $this->status->label(),
             'status_description' => $this->status->description(),
-            // Fonte unica de verdade sobre transicoes validas: o frontend nao
-            // reimplementa a maquina de estados, so renderiza os botoes que a
-            // API diz serem permitidos a partir do status atual.
+            // Frontend so renderiza os botoes que a API diz serem permitidos.
             'available_transitions' => array_map(
                 fn ($s) => ['value' => $s->value, 'label' => $s->label()],
                 $this->status->transitionsTo(),

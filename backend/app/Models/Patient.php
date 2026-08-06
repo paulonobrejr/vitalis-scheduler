@@ -6,9 +6,10 @@ use Database\Factories\PatientFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
- * @property \Illuminate\Support\Carbon $birth_date
+ * @property Carbon $birth_date
  */
 class Patient extends Model
 {
@@ -38,10 +39,6 @@ class Patient extends Model
         return $this->hasMany(Appointment::class);
     }
 
-    /**
-     * Minimizacao de dados sensiveis (LGPD art. 5o, II): expoe apenas os 2
-     * digitos verificadores, suficientes para conferencia visual rapida.
-     */
     public function maskedCpf(): string
     {
         return '***.***.***-'.substr($this->cpf, -2);

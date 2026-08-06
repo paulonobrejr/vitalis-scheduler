@@ -27,11 +27,8 @@ class Appointment extends Model
     /** @use HasFactory<AppointmentFactory> */
     use HasFactory;
 
-    /**
-     * Contexto da transicao em curso, usado pelo AppointmentObserver para
-     * gravar o histórico de status. Sao propriedades PHP normais (nao
-     * atributos Eloquent), entao nunca sao persistidas na tabela appointments.
-     */
+    // Contexto da transicao em curso, usado pelo AppointmentObserver; nao e
+    // persistido (nao esta em $fillable/casts).
     public ?string $transitionReason = null;
 
     public ?int $transitionChangedByUserId = null;
@@ -95,8 +92,7 @@ class Appointment extends Model
      */
     public function statusHistories(): HasMany
     {
-        // Desempata por id quando duas transicoes acontecem no mesmo segundo
-        // (granularidade do timestamp), para manter a ordem cronologica real.
+        // Desempata por id quando duas transicoes tem o mesmo timestamp.
         return $this->hasMany(AppointmentStatusHistory::class)->latest('created_at')->latest('id');
     }
 
@@ -105,11 +101,7 @@ class Appointment extends Model
         return $this->scheduled_at->copy()->addMinutes($this->duration_minutes);
     }
 
-    /**
-     * Um cancelamento e considerado "em cima da hora" quando feito com menos
-     * horas de antecedencia do que o limite configurado. O sistema apenas
-     * distingue os dois casos, sem aplicar cobranca de multa.
-     */
+    // So distingue os dois casos, sem aplicar cobranca de multa.
     public function isLateCancellation(): bool
     {
         $reference = $this->cancelled_at ?? now();

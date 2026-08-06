@@ -7,12 +7,8 @@ use App\Models\Practitioner;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
-/**
- * Popula o banco com pacientes e profissionais fictícios para permitir
- * testar o fluxo de agendamento sem depender de cadastro manual - o
- * desafio permite que essas entidades sejam mockadas, já que o foco
- * está no ciclo de vida da consulta.
- */
+// Dados de pacientes/profissionais sao mockados; o foco do desafio e o
+// ciclo de vida da consulta.
 class DemoSeeder extends Seeder
 {
     public function run(): void

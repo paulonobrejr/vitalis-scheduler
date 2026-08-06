@@ -14,8 +14,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        // Unico ponto de acoplamento entre o dominio e o canal de notificacao
-        // concreto - trocar e-mail por SMS/WhatsApp e so trocar este binding.
         $this->app->bind(AppointmentNotifier::class, MailAppointmentNotifier::class);
     }
 
@@ -24,8 +22,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // API enxuta: o corpo da resposta e o proprio recurso, sem o
-        // envelope {"data": ...} padrao do Laravel.
         JsonResource::withoutWrapping();
     }
 }

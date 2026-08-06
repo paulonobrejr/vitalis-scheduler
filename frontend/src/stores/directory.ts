@@ -3,11 +3,6 @@ import { ref } from 'vue'
 import api from '../services/api'
 import type { Patient, Practitioner } from '../types/api'
 
-/**
- * Pacientes e profissionais sao tratados como um "diretorio" auxiliar,
- * carregado uma vez para popular selects - o foco do desafio e o ciclo de
- * vida da consulta, entao esse cadastro fica propositalmente simples.
- */
 export const useDirectoryStore = defineStore('directory', () => {
   const patients = ref<Patient[]>([])
   const practitioners = ref<Practitioner[]>([])
