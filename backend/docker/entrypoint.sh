@@ -17,6 +17,10 @@ if [ "${RUN_MIGRATIONS:-false}" = "true" ]; then
         php artisan db:seed --force
     fi
 
+    set -a
+    . ./.env
+    set +a
+
     php -r '
         $pdo = new PDO(
             "pgsql:host=" . getenv("DB_HOST") . ";port=" . getenv("DB_PORT") . ";dbname=" . getenv("DB_DATABASE"),
