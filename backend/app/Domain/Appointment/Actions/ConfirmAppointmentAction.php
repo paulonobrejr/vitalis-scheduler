@@ -3,6 +3,7 @@
 namespace App\Domain\Appointment\Actions;
 
 use App\Domain\Appointment\AppointmentStatus;
+use App\Domain\Appointment\Concerns\DetectsDatabaseConflicts;
 use App\Domain\Appointment\Exceptions\ScheduleConflictException;
 use App\Domain\Notification\Contracts\AppointmentNotifier;
 use App\Models\Appointment;
@@ -12,12 +13,7 @@ use Illuminate\Support\Facades\DB;
 // Estrategia de concorrencia detalhada em docs/adr/0002 e docs/adr/0005.
 class ConfirmAppointmentAction extends TransitionAction
 {
-    /**
-     * SQLSTATE do Postgres para exclusion_violation (constraint EXCLUDE) e
-     * unique_violation - ambos significam "outra consulta ja ocupa esse
-     * intervalo", so mudam pelo tipo de constraint que os detectou.
-     */
-    private const CONFLICT_SQLSTATES = ['23P01', '23505'];
+    use DetectsDatabaseConflicts;
 
     public function __construct(private readonly AppointmentNotifier $notifier) {}
 
@@ -58,9 +54,7 @@ class ConfirmAppointmentAction extends TransitionAction
             try {
                 $appointment->save();
             } catch (QueryException $e) {
-                $sqlState = $e->errorInfo[0] ?? $e->getCode();
-
-                if (! in_array($sqlState, self::CONFLICT_SQLSTATES, true)) {
+                if (! $this->isConflictViolation($e)) {
                     throw $e;
                 }
 

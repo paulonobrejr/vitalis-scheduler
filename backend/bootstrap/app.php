@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Appointment\Exceptions\DuplicatePatientAppointmentException;
 use App\Domain\Appointment\Exceptions\InvalidTransitionException;
 use App\Domain\Appointment\Exceptions\OutsideAvailabilityException;
 use App\Domain\Appointment\Exceptions\ScheduleConflictException;
@@ -35,6 +36,10 @@ return Application::configure(basePath: dirname(__DIR__))
         ], 422));
 
         $exceptions->render(fn (ScheduleConflictException $e) => response()->json([
+            'message' => $e->getMessage(),
+        ], 409));
+
+        $exceptions->render(fn (DuplicatePatientAppointmentException $e) => response()->json([
             'message' => $e->getMessage(),
         ], 409));
     })->create();

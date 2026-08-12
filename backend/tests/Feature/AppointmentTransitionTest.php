@@ -9,11 +9,13 @@ use App\Domain\Appointment\Actions\ScheduleAppointmentAction;
 use App\Domain\Appointment\Actions\StartAppointmentAction;
 use App\Domain\Appointment\AppointmentStatus;
 use App\Domain\Appointment\CancellationInitiator;
+use App\Domain\Appointment\Exceptions\DuplicatePatientAppointmentException;
 use App\Domain\Appointment\Exceptions\InvalidTransitionException;
 use App\Domain\Appointment\Exceptions\OutsideAvailabilityException;
 use App\Models\Appointment;
 use App\Models\Patient;
 use App\Models\Practitioner;
+use App\Models\User;
 use Carbon\Carbon;
 
 function aWeekdaySlot(int $hour = 10): Carbon
@@ -161,3 +163,59 @@ test('remarcar preserva o registro original e vincula a nova consulta', function
         ->and($newAppointment->rescheduled_from_id)->toBe($original->id)
         ->and($original->rescheduledTo->id)->toBe($newAppointment->id);
 });
+
+test('rescheduled_to_id aparece na listagem da consulta remarcada, nao so ao busca-la por id', function () {
+    $user = User::factory()->create();
+    $practitioner = aPractitionerWithAvailability();
+    $original = Appointment::factory()->confirmed()->create([
+        'practitioner_id' => $practitioner->id,
+        'scheduled_at' => aWeekdaySlot(9),
+    ]);
+
+    $newAppointment = app(RescheduleAppointmentAction::class)->execute($original->id, aWeekdaySlot(15));
+
+    $response = $this->actingAs($user)->getJson('/api/appointments?status=rescheduled');
+
+    $response->assertOk();
+    expect($response->json('data.0.rescheduled_to_id'))->toBe($newAppointment->id);
+});
+
+test('o mesmo paciente nao pode agendar duas vezes o mesmo profissional/horario', function () {
+    $practitioner = aPractitionerWithAvailability();
+    $patient = Patient::factory()->create();
+
+    (new ScheduleAppointmentAction)->execute($patient->id, $practitioner->id, aWeekdaySlot());
+
+    (new ScheduleAppointmentAction)->execute($patient->id, $practitioner->id, aWeekdaySlot());
+})->throws(DuplicatePatientAppointmentException::class);
+
+test('pacientes diferentes ainda podem agendar o mesmo profissional/horario (concorrencia legitima)', function () {
+    $practitioner = aPractitionerWithAvailability();
+    $slot = aWeekdaySlot();
+
+    $first = (new ScheduleAppointmentAction)->execute(Patient::factory()->create()->id, $practitioner->id, $slot);
+    $second = (new ScheduleAppointmentAction)->execute(Patient::factory()->create()->id, $practitioner->id, $slot);
+
+    expect($first->status)->toBe(AppointmentStatus::Scheduled)
+        ->and($second->status)->toBe(AppointmentStatus::Scheduled)
+        ->and($first->id)->not->toBe($second->id);
+});
+
+test('remarcar para um horario que colide com outra consulta ativa do mesmo paciente e bloqueado', function () {
+    $practitioner = aPractitionerWithAvailability();
+    $patient = Patient::factory()->create();
+
+    $toReschedule = Appointment::factory()->confirmed()->create([
+        'patient_id' => $patient->id,
+        'practitioner_id' => $practitioner->id,
+        'scheduled_at' => aWeekdaySlot(9),
+    ]);
+
+    Appointment::factory()->create([
+        'patient_id' => $patient->id,
+        'practitioner_id' => $practitioner->id,
+        'scheduled_at' => aWeekdaySlot(15),
+    ]);
+
+    app(RescheduleAppointmentAction::class)->execute($toReschedule->id, aWeekdaySlot(15));
+})->throws(DuplicatePatientAppointmentException::class);
