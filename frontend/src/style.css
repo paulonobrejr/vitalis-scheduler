@@ -149,6 +149,40 @@ body.dragging {
   box-shadow: rgba(225, 29, 72, 0.3) 0 6px 16px;
 }
 
+/* Botões de transição de status — usados no card do Kanban, na Lista e na Agenda */
+.action-btn {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  border-radius: var(--radius-pill);
+  padding: 6px 13px;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background 0.15s, transform 0.15s;
+}
+
+.action-btn:hover {
+  background: var(--accent-bg);
+  transform: translateY(-1px);
+}
+
+.action-confirmed,
+.action-completed {
+  border-color: var(--status-completed);
+  color: var(--status-completed);
+}
+
+.action-cancelled {
+  border-color: var(--status-cancelled);
+  color: var(--status-cancelled);
+}
+
+.action-no_show {
+  border-color: var(--status-no_show);
+  color: var(--status-no_show);
+}
+
 /* Campos de formulário — usados em Login e diálogos */
 .field {
   display: flex;

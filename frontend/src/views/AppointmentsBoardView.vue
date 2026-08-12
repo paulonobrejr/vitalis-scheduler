@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
-import draggable from 'vuedraggable'
+import { computed, onMounted, ref } from 'vue'
 import { useAuthStore } from '../stores/auth'
 import { useAppointmentsStore } from '../stores/appointments'
 import { useRouter } from 'vue-router'
 import type { Appointment, AppointmentStatusValue } from '../types/api'
 import AppointmentCard from '../components/AppointmentCard.vue'
+import KanbanBoard from '../components/KanbanBoard.vue'
+import AppointmentListView from '../components/AppointmentListView.vue'
+import AppointmentAgendaView from '../components/AppointmentAgendaView.vue'
 import CancelDialog from '../components/CancelDialog.vue'
 import RescheduleDialog from '../components/RescheduleDialog.vue'
 import ScheduleAppointmentDialog from '../components/ScheduleAppointmentDialog.vue'
@@ -15,18 +17,13 @@ const store = useAppointmentsStore()
 const router = useRouter()
 
 const activeTab = ref<'active' | 'history'>('active')
+const viewMode = ref<'kanban' | 'list' | 'agenda'>('list')
 const toast = ref<{ message: string; kind: 'error' | 'success' } | null>(null)
 let toastTimer: ReturnType<typeof setTimeout> | undefined
 
 const cancelTarget = ref<Appointment | null>(null)
 const rescheduleTarget = ref<Appointment | null>(null)
 const showScheduleDialog = ref(false)
-
-const ACTIVE_COLUMNS: { status: 'scheduled' | 'confirmed' | 'in_progress'; label: string }[] = [
-  { status: 'scheduled', label: 'Agendada' },
-  { status: 'confirmed', label: 'Confirmada' },
-  { status: 'in_progress', label: 'Em Atendimento' },
-]
 
 let historyLoaded = false
 
@@ -48,12 +45,6 @@ const kpis = computed(() => {
   ]
 })
 
-const columnCards = reactive<Record<'scheduled' | 'confirmed' | 'in_progress', Appointment[]>>({
-  scheduled: [],
-  confirmed: [],
-  in_progress: [],
-})
-
 onMounted(() => {
   refresh()
 })
@@ -63,43 +54,7 @@ async function refresh() {
     await store.fetchActive()
   } catch {
     showToast('Não foi possível carregar as consultas. Tente novamente em instantes.', 'error')
-  } finally {
-    syncColumns()
   }
-}
-
-function columnAppointments(status: AppointmentStatusValue) {
-  return store.appointments
-    .filter((a) => a.status === status)
-    .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at))
-}
-
-function syncColumns() {
-  for (const column of ACTIVE_COLUMNS) {
-    columnCards[column.status] = columnAppointments(column.status)
-  }
-}
-
-function canDrop(evt: { draggedContext?: { element?: Appointment } }, targetStatus: AppointmentStatusValue) {
-  const element = evt.draggedContext?.element
-  if (!element) return true
-  return element.available_transitions.some((t) => t.value === targetStatus)
-}
-
-function onColumnDrop(
-  evt: { added?: { element: Appointment }; removed?: { element: Appointment } },
-  targetStatus: AppointmentStatusValue,
-) {
-  if (!evt.added) return
-  handleTransition(evt.added.element, targetStatus)
-}
-
-function onDragStart() {
-  document.body.classList.add('dragging')
-}
-
-function onDragEnd() {
-  document.body.classList.remove('dragging')
 }
 
 const historyAppointments = computed(() =>
@@ -165,8 +120,11 @@ async function handleTransition(appointment: Appointment, status: AppointmentSta
     showToast('Consulta atualizada com sucesso.', 'success')
   } catch (err) {
     showToast(extractErrorMessage(err, 'Não foi possível concluir esta ação.'), 'error')
+    // A falha pode significar que o card estava desatualizado (outra aba ou
+    // sessão já mudou o status) - busca a consulta de novo para corrigir a
+    // tela, em vez de deixar o card preso num status que não é mais real.
+    await store.fetchDetail(appointment.id).catch(() => {})
   }
-  syncColumns()
 }
 
 async function confirmCancel(initiator: 'patient' | 'clinic', reason: string) {
@@ -178,7 +136,6 @@ async function confirmCancel(initiator: 'patient' | 'clinic', reason: string) {
   } catch (err) {
     showToast(extractErrorMessage(err, 'Não foi possível cancelar esta consulta.'), 'error')
   }
-  syncColumns()
 }
 
 async function confirmReschedule(scheduledAt: string) {
@@ -190,7 +147,6 @@ async function confirmReschedule(scheduledAt: string) {
   } catch (err) {
     showToast(extractErrorMessage(err, 'Não foi possível remarcar esta consulta.'), 'error')
   }
-  syncColumns()
 }
 
 async function confirmSchedule(payload: { patient_id: number; practitioner_id: number; scheduled_at: string }) {
@@ -201,7 +157,6 @@ async function confirmSchedule(payload: { patient_id: number; practitioner_id: n
   } catch (err) {
     showToast(extractErrorMessage(err, 'Não foi possível agendar esta consulta.'), 'error')
   }
-  syncColumns()
 }
 
 function logout() {
@@ -259,44 +214,31 @@ function logout() {
         </div>
       </section>
 
-      <nav class="tabs">
-        <button :class="{ active: activeTab === 'active' }" @click="activeTab = 'active'">Ativas</button>
-        <button :class="{ active: activeTab === 'history' }" @click="openHistoryTab">Histórico</button>
-      </nav>
+      <div class="tabs-row">
+        <nav class="tabs">
+          <button :class="{ active: activeTab === 'active' }" @click="activeTab = 'active'">Ativas</button>
+          <button :class="{ active: activeTab === 'history' }" @click="openHistoryTab">Histórico</button>
+        </nav>
+
+        <nav v-if="activeTab === 'active'" class="tabs view-switcher">
+          <button :class="{ active: viewMode === 'list' }" @click="viewMode = 'list'">Lista</button>
+          <button :class="{ active: viewMode === 'agenda' }" @click="viewMode = 'agenda'">Agenda</button>
+          <button :class="{ active: viewMode === 'kanban' }" @click="viewMode = 'kanban'">Kanban</button>
+        </nav>
+      </div>
 
       <main class="content">
         <div v-if="store.isLoading" class="empty-state">Carregando consultas…</div>
 
-        <div v-else-if="activeTab === 'active'" class="board">
-          <section v-for="column in ACTIVE_COLUMNS" :key="column.status" class="column">
-            <h2 class="column-title">
-              {{ column.label }}
-              <span class="count">{{ columnCards[column.status].length }}</span>
-            </h2>
-            <p v-if="!columnCards[column.status].length" class="empty-column">Nenhuma consulta</p>
-            <draggable
-              v-model="columnCards[column.status]"
-              item-key="id"
-              tag="div"
-              class="column-body"
-              group="board-columns"
-              :sort="false"
-              :force-fallback="true"
-              ghost-class="card-ghost"
-              :move="(evt: any) => canDrop(evt, column.status)"
-              @change="(evt: any) => onColumnDrop(evt, column.status)"
-              @start="onDragStart"
-              @end="onDragEnd"
-            >
-              <template #item="{ element }">
-                <AppointmentCard
-                  :appointment="element"
-                  @transition="(status) => handleTransition(element, status)"
-                />
-              </template>
-            </draggable>
-          </section>
-        </div>
+        <template v-else-if="activeTab === 'active'">
+          <KanbanBoard v-if="viewMode === 'kanban'" :appointments="store.appointments" @transition="handleTransition" />
+          <AppointmentListView
+            v-else-if="viewMode === 'list'"
+            :appointments="store.appointments"
+            @transition="handleTransition"
+          />
+          <AppointmentAgendaView v-else :appointments="store.appointments" @transition="handleTransition" />
+        </template>
 
         <div v-else class="history-list">
           <p v-if="!historyAppointments.length && !store.isLoadingHistory" class="empty-state">
@@ -441,11 +383,19 @@ function logout() {
   font-weight: 500;
 }
 
+.tabs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
 .tabs {
   display: inline-flex;
   gap: 2px;
   padding: 4px;
-  margin-top: 16px;
   background: var(--surface-tint);
   border-radius: var(--radius-pill);
 }
@@ -472,53 +422,6 @@ function logout() {
   overflow-x: auto;
 }
 
-.board {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(260px, 1fr));
-  gap: 16px;
-  min-width: 800px;
-}
-
-@media (max-width: 900px) {
-  .board {
-    grid-template-columns: 1fr;
-    min-width: 0;
-  }
-}
-
-.column {
-  background: color-mix(in srgb, var(--surface) 60%, transparent);
-  border-radius: var(--radius-md);
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-height: 200px;
-}
-
-.column-title {
-  font-size: 13.5px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 4px;
-}
-
-.count {
-  font-size: 11.5px;
-  color: var(--text-muted);
-  background: var(--bg);
-  border-radius: var(--radius-pill);
-  padding: 1px 7px;
-}
-
-.column-body {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.empty-column,
 .empty-state {
   color: var(--text-muted);
   font-size: 13px;

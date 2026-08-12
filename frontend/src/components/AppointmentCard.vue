@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import type { Appointment, AppointmentStatusValue } from '../types/api'
 import StatusBadge from './StatusBadge.vue'
 import { useStatusPresentation } from '../composables/useStatusPresentation'
+import { formatAppointmentDateTime, rescheduleLinkLabel } from '../utils/appointmentFormatting'
 
 const props = defineProps<{
   appointment: Appointment
@@ -14,16 +15,7 @@ const emit = defineEmits<{
 
 const { colorFor } = useStatusPresentation()
 
-const formattedDate = computed(() => {
-  const date = new Date(props.appointment.scheduled_at)
-  return date.toLocaleString('pt-BR', {
-    weekday: 'short',
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-})
+const formattedDate = computed(() => formatAppointmentDateTime(props.appointment.scheduled_at))
 
 const accentColor = computed(() => colorFor(props.appointment.status))
 
@@ -57,9 +49,7 @@ const patientInitials = computed(() => {
       <span v-if="appointment.cancellation_reason">Motivo: {{ appointment.cancellation_reason }}</span>
     </p>
 
-    <p v-if="appointment.rescheduled_to_id" class="meta">
-      Remarcada → nova consulta #{{ appointment.rescheduled_to_id }}
-    </p>
+    <p v-if="rescheduleLinkLabel(appointment)" class="meta">{{ rescheduleLinkLabel(appointment) }}</p>
 
     <footer v-if="appointment.available_transitions.length" class="actions">
       <button
@@ -175,37 +165,5 @@ const patientInitials = computed(() => {
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 6px;
-}
-
-.action-btn {
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text);
-  border-radius: var(--radius-pill);
-  padding: 6px 13px;
-  font-size: 12.5px;
-  font-weight: 700;
-  transition: background 0.15s, transform 0.15s;
-}
-
-.action-btn:hover {
-  background: var(--accent-bg);
-  transform: translateY(-1px);
-}
-
-.action-confirmed,
-.action-completed {
-  border-color: var(--status-completed);
-  color: var(--status-completed);
-}
-
-.action-cancelled {
-  border-color: var(--status-cancelled);
-  color: var(--status-cancelled);
-}
-
-.action-no_show {
-  border-color: var(--status-no_show);
-  color: var(--status-no_show);
 }
 </style>
