@@ -26,7 +26,11 @@ class AppointmentController extends Controller
     {
         $this->authorize('viewAny', Appointment::class);
 
-        $query = Appointment::query()->with(['patient', 'practitioner']);
+        // rescheduledTo tambem eager-loaded aqui (nao so em show()) - sem
+        // isso, whenLoaded() no AppointmentResource omite rescheduled_to_id
+        // sempre que a consulta remarcada aparece numa listagem, quebrando a
+        // rastreabilidade entre a consulta antiga e a nova.
+        $query = Appointment::query()->with(['patient', 'practitioner', 'rescheduledTo']);
 
         // Minimizacao de acesso: o profissional so enxerga a propria agenda,
         // nao a de toda a clinica.

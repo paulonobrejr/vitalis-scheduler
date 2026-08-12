@@ -18,7 +18,7 @@ class AppointmentResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'patient' => new PatientResource($this->whenLoaded('patient')),
+            'patient' => new PatientSummaryResource($this->whenLoaded('patient')),
             'practitioner' => new PractitionerResource($this->whenLoaded('practitioner')),
             'scheduled_at' => $this->scheduled_at->toIso8601String(),
             'ends_at' => $this->endsAt()->toIso8601String(),
