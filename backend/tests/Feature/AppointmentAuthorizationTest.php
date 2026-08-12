@@ -19,8 +19,8 @@ test('profissional so ve as proprias consultas na listagem', function () {
     $response = $this->actingAs($userA)->getJson('/api/appointments');
 
     $response->assertOk();
-    expect($response->json())->toHaveCount(1);
-    expect($response->json('0.practitioner.id'))->toBe($practitionerA->id);
+    expect($response->json('data'))->toHaveCount(1);
+    expect($response->json('data.0.practitioner.id'))->toBe($practitionerA->id);
 });
 
 test('profissional nao pode movimentar consulta de outro profissional', function () {

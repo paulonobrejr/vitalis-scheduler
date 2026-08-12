@@ -1,7 +1,7 @@
 # ADR 0004 — Autenticação e minimização de dados (LGPD)
 
 ## Status
-Aceito
+Aceito — **atualizado pela [ADR 0006](0006-criptografia-de-cpf-em-repouso.md)**, que resolve o trade-off "CPF criptografado em repouso" listado abaixo em "Alternativas consideradas": o CPF agora é armazenado cifrado (cast `encrypted`), com um índice cego (`cpf_hash`) para sustentar unicidade e lookup. O restante desta ADR (Sanctum com tokens Bearer, papéis, minimização na API) continua válido.
 
 ## Contexto
 
@@ -51,13 +51,13 @@ movimentar uma consulta exige ser `reception` ou ser o profissional dono dela.
   mas exige configurar `stateful domains` e lidar com CSRF; some domain, mesma app,
   menos fricção em dev, mas mais fragilidade se o domínio de deploy mudar. Tokens
   Bearer são mais portáveis para o cenário de dois domínios de deploy separados.
-- **CPF criptografado em repouso no banco** (cast `encrypted` do Eloquent): protege
+- ~~**CPF criptografado em repouso no banco** (cast `encrypted` do Eloquent): protege
   contra acesso direto ao banco, mas o encrypter do Laravel usa IV aleatório a cada
   chamada — o mesmo CPF gera ciphertexts diferentes a cada `save()`, quebrando o
   `unique` constraint e buscas por CPF. Resolver isso exigiria um hash determinístico
-  auxiliar só para lookup, adicionando complexidade que o escopo do desafio (focado em
-  minimização na API, não em criptografia em repouso) não pede. Documentado como
-  possível evolução futura.
+  auxiliar só para lookup.~~ Adotado posteriormente — ver
+  [ADR 0006](0006-criptografia-de-cpf-em-repouso.md), que resolve o problema do hash
+  determinístico com a coluna `cpf_hash`.
 - **Ocultar o paciente inteiro do profissional** (não apenas mascarar o CPF): mais
   restritivo, mas inviabilizaria a própria tela de agenda do profissional, que precisa
   mostrar nome e telefone do paciente para conduzir o atendimento.

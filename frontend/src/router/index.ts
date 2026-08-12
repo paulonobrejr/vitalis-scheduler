@@ -15,6 +15,12 @@ const router = createRouter({
       name: 'board',
       component: () => import('../views/AppointmentsBoardView.vue'),
     },
+    {
+      path: '/cadastros',
+      name: 'directory',
+      component: () => import('../views/DirectoryView.vue'),
+      meta: { requiresReception: true },
+    },
   ],
 })
 
@@ -26,6 +32,10 @@ router.beforeEach((to) => {
   }
 
   if (to.name === 'login' && auth.isAuthenticated) {
+    return { name: 'board' }
+  }
+
+  if (to.meta.requiresReception && !auth.isReception) {
     return { name: 'board' }
   }
 })

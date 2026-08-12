@@ -1,7 +1,7 @@
 # ADR 0002 — Concorrência no conflito de agenda
 
 ## Status
-Aceito
+Aceito — **atualizado pela [ADR 0005](0005-exclusion-constraint-sobreposicao-de-horarios.md)**, que substitui o unique index parcial descrito abaixo por uma exclusion constraint, resolvendo o trade-off de sobreposição parcial listado em "Consequências" nesta ADR. O restante da estratégia (checagem otimista com `lockForUpdate()` + árbitro final no banco) continua válido.
 
 ## Contexto
 
@@ -63,9 +63,8 @@ não commitada).
   competindo pelo mesmo slot.
 - **Exclusion constraint do Postgres sobre um `tsrange`** (via extensão `btree_gist`):
   tecnicamente mais correto para o caso de consultas com durações diferentes que se
-  sobrepõem parcialmente (não apenas mesmo horário exato). Descartado por ora por
-  exigir SQL fora do vocabulário padrão das migrations do Laravel e por complexidade
-  desproporcional ao escopo — ver "Limitações conhecidas" no `README.md`.
+  sobrepõem parcialmente (não apenas mesmo horário exato). Adotado posteriormente —
+  ver [ADR 0005](0005-exclusion-constraint-sobreposicao-de-horarios.md).
 - **Fila de confirmação processada sequencialmente (via Job único por profissional)**:
   eliminaria a corrida por serialização, mas trocaria uma resposta HTTP síncrona
   ("confirmado" ou "conflito") por um fluxo assíncrono, piorando a experiência do
@@ -81,12 +80,12 @@ não commitada).
   carga concorrente foi de fato observado, não apenas presumido.
 
 **Trade-offs**
-- A solução assume **slots de duração fixa alinhados a uma grade de horário** (ex:
-  consultas de 30 minutos começando em horários "redondos"). Duas consultas com
-  durações diferentes que se sobrepõem parcialmente, mas com `scheduled_at`
-  diferentes, não são pegas pelo unique index — ficaria a cargo apenas da checagem em
-  nível de aplicação (sem a rede de segurança do banco). Documentado como limitação
-  conhecida.
+- ~~A solução assume slots de duração fixa alinhados a uma grade de horário; duas
+  consultas com durações diferentes que se sobrepõem parcialmente, mas com
+  `scheduled_at` diferentes, não são pegas pelo unique index.~~ Resolvido pela
+  [ADR 0005](0005-exclusion-constraint-sobreposicao-de-horarios.md), que troca o
+  unique index por uma exclusion constraint sensível ao intervalo real de cada
+  consulta.
 - `lockForUpdate()` mantém a transação mais longa sob contenção quando o volume de
   confirmações simultâneas para o mesmo profissional é alto — aceitável no volume
   esperado deste sistema, mas seria um ponto a revisar num cenário de dezenas de

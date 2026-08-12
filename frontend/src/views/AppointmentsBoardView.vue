@@ -27,7 +27,7 @@ const ACTIVE_COLUMNS: { status: AppointmentStatusValue; label: string }[] = [
   { status: 'in_progress', label: 'Em Atendimento' },
 ]
 
-const HISTORY_STATUSES: AppointmentStatusValue[] = ['completed', 'rescheduled', 'cancelled', 'no_show']
+let historyLoaded = false
 
 onMounted(() => {
   refresh()
@@ -35,7 +35,7 @@ onMounted(() => {
 
 async function refresh() {
   try {
-    await store.fetchAll()
+    await store.fetchActive()
   } catch {
     showToast('Não foi possível carregar as consultas. Tente novamente em instantes.', 'error')
   }
@@ -48,10 +48,31 @@ function columnAppointments(status: AppointmentStatusValue) {
 }
 
 const historyAppointments = computed(() =>
-  store.appointments
-    .filter((a) => HISTORY_STATUSES.includes(a.status))
-    .sort((a, b) => b.scheduled_at.localeCompare(a.scheduled_at)),
+  [...store.historyAppointments].sort((a, b) => b.scheduled_at.localeCompare(a.scheduled_at)),
 )
+
+const hasMoreHistory = computed(
+  () => !!store.historyMeta && store.historyMeta.current_page < store.historyMeta.last_page,
+)
+
+async function openHistoryTab() {
+  activeTab.value = 'history'
+  if (historyLoaded) return
+  historyLoaded = true
+  try {
+    await store.fetchHistory(1)
+  } catch {
+    showToast('Não foi possível carregar o histórico. Tente novamente em instantes.', 'error')
+  }
+}
+
+async function loadMoreHistory() {
+  try {
+    await store.loadMoreHistory()
+  } catch {
+    showToast('Não foi possível carregar mais consultas. Tente novamente em instantes.', 'error')
+  }
+}
 
 function showToast(message: string, kind: 'error' | 'success') {
   toast.value = { message, kind }
@@ -132,6 +153,9 @@ function logout() {
         </p>
       </div>
       <div class="topbar-actions">
+        <button v-if="auth.isReception" class="btn-secondary" @click="router.push({ name: 'directory' })">
+          Cadastros
+        </button>
         <button v-if="auth.isReception" class="btn-primary" @click="showScheduleDialog = true">
           + Agendar consulta
         </button>
@@ -141,7 +165,7 @@ function logout() {
 
     <nav class="tabs">
       <button :class="{ active: activeTab === 'active' }" @click="activeTab = 'active'">Ativas</button>
-      <button :class="{ active: activeTab === 'history' }" @click="activeTab = 'history'">Histórico</button>
+      <button :class="{ active: activeTab === 'history' }" @click="openHistoryTab">Histórico</button>
     </nav>
 
     <main class="content">
@@ -166,13 +190,19 @@ function logout() {
       </div>
 
       <div v-else class="history-list">
-        <p v-if="!historyAppointments.length" class="empty-state">Nenhuma consulta no histórico ainda.</p>
+        <p v-if="!historyAppointments.length && !store.isLoadingHistory" class="empty-state">
+          Nenhuma consulta no histórico ainda.
+        </p>
         <AppointmentCard
           v-for="appointment in historyAppointments"
           :key="appointment.id"
           :appointment="appointment"
           @transition="(status) => handleTransition(appointment, status)"
         />
+        <p v-if="store.isLoadingHistory" class="empty-state">Carregando…</p>
+        <button v-else-if="hasMoreHistory" class="btn-secondary load-more" @click="loadMoreHistory">
+          Carregar mais
+        </button>
       </div>
     </main>
 
@@ -337,6 +367,13 @@ function logout() {
   flex-direction: column;
   gap: 10px;
   max-width: 640px;
+}
+
+.load-more {
+  background: var(--bg);
+  color: var(--text);
+  align-self: center;
+  margin-top: 4px;
 }
 
 .toast {

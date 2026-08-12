@@ -4,6 +4,8 @@ use App\Domain\User\UserRole;
 use App\Models\Patient;
 use App\Models\Practitioner;
 use App\Models\User;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 
 test('recepcao ve o cpf completo do paciente', function () {
     $reception = User::factory()->create(['role' => UserRole::Reception]);
@@ -43,4 +45,28 @@ test('requisicao sem autenticacao e rejeitada', function () {
     $response = $this->getJson('/api/patients');
 
     $response->assertUnauthorized();
+});
+
+test('cpf e armazenado cifrado no banco, nao em texto simples', function () {
+    $patient = Patient::factory()->create(['cpf' => '12345678901']);
+
+    $raw = DB::table('patients')->where('id', $patient->id)->value('cpf');
+
+    expect($raw)->not->toBe('12345678901')
+        ->and(Crypt::decryptString($raw))->toBe('12345678901');
+});
+
+test('nao permite cadastrar dois pacientes com o mesmo cpf', function () {
+    $reception = User::factory()->create(['role' => UserRole::Reception]);
+    Patient::factory()->create(['cpf' => '11122233344']);
+
+    $response = $this->actingAs($reception)->postJson('/api/patients', [
+        'name' => 'Outro Paciente',
+        'cpf' => '11122233344',
+        'phone' => '11999999999',
+        'email' => 'outro@example.com',
+        'birth_date' => '1990-01-01',
+    ]);
+
+    $response->assertStatus(422)->assertJsonValidationErrors('cpf');
 });

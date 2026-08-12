@@ -33,8 +33,12 @@ class AppointmentController extends Controller
             $query->where('practitioner_id', $request->user()->practitioner_id);
         }
 
-        if ($status = $request->query('status')) {
-            $query->where('status', $status);
+        // Aceita um ou mais status separados por virgula (ex:
+        // "scheduled,confirmed,in_progress") - o board ativo e o historico
+        // do frontend usam isso para pedir cada um seu proprio recorte de
+        // status numa unica requisicao paginada.
+        if ($statuses = array_filter(explode(',', (string) $request->query('status')))) {
+            $query->whereIn('status', $statuses);
         }
 
         if ($practitionerId = $request->query('practitioner_id')) {
@@ -45,7 +49,12 @@ class AppointmentController extends Controller
             $query->whereDate('scheduled_at', $date);
         }
 
-        $appointments = $query->orderBy('scheduled_at')->get();
+        // Teto defensivo contra abuso (?per_page=100000) - 100 e generoso o
+        // suficiente para o board de consultas ativas (ver AppointmentsStore
+        // no frontend), que e o unico consumidor que pede uma pagina grande.
+        $perPage = min((int) $request->query('per_page', 20), 100);
+
+        $appointments = $query->orderBy('scheduled_at')->paginate($perPage)->withQueryString();
 
         return AppointmentResource::collection($appointments);
     }
