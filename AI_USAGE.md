@@ -49,9 +49,14 @@ formalizada em um plano revisado antes da implementação.
   código efetivamente escrito — não são descrições genéricas, mas explicações do que
   foi implementado, revisadas pelo candidato antes da entrega.
 - Componentes Vue (Kanban, diálogos de cancelamento/remarcação/agendamento) foram
-  gerados pela IA e mantidos como estavam, incluindo a decisão de não usar
-  drag-and-drop livre no kanban (para não sugerir visualmente transições que a API
-  rejeitaria).
+  gerados pela IA e mantidos como estavam. A primeira versão do kanban evitava
+  drag-and-drop livre para não sugerir visualmente transições que a API
+  rejeitaria; numa passada posterior de redesenho visual, o drag-and-drop foi
+  reintroduzido (via `vuedraggable`), mas preservando a mesma garantia: o drop
+  só é aceito se o status de destino estiver em `available_transitions`
+  (calculado pela API), e dispara exatamente a mesma chamada de transição que
+  os botões de ação já disparavam — a UI ainda não decide sozinha o que é uma
+  transição válida.
 
 ## Raciocínio de arquitetura: autoral vs. sugestão de IA validada
 

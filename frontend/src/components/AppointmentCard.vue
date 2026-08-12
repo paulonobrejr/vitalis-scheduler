@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { Appointment, AppointmentStatusValue } from '../types/api'
 import StatusBadge from './StatusBadge.vue'
+import { useStatusPresentation } from '../composables/useStatusPresentation'
 
 const props = defineProps<{
   appointment: Appointment
@@ -10,6 +11,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   transition: [status: AppointmentStatusValue]
 }>()
+
+const { colorFor } = useStatusPresentation()
 
 const formattedDate = computed(() => {
   const date = new Date(props.appointment.scheduled_at)
@@ -21,17 +24,31 @@ const formattedDate = computed(() => {
     minute: '2-digit',
   })
 })
+
+const accentColor = computed(() => colorFor(props.appointment.status))
+
+const patientInitials = computed(() => {
+  const parts = props.appointment.patient.name.trim().split(/\s+/)
+  const first = parts[0]?.[0] ?? ''
+  const last = parts.length > 1 ? parts[parts.length - 1][0] : ''
+  return (first + last).toUpperCase()
+})
 </script>
 
 <template>
-  <article class="card">
+  <article class="card" :style="{ '--accent-color': accentColor }">
     <header class="card-header">
       <StatusBadge :status="appointment.status" :label="appointment.status_label" />
       <span class="datetime">{{ formattedDate }}</span>
     </header>
 
-    <p class="patient-name">{{ appointment.patient.name }}</p>
-    <p class="practitioner">{{ appointment.practitioner.name }} · {{ appointment.practitioner.specialty }}</p>
+    <div class="patient-row">
+      <span class="avatar" aria-hidden="true">{{ patientInitials }}</span>
+      <div>
+        <p class="patient-name">{{ appointment.patient.name }}</p>
+        <p class="practitioner">{{ appointment.practitioner.name }} · {{ appointment.practitioner.specialty }}</p>
+      </div>
+    </div>
 
     <p v-if="appointment.status === 'cancelled'" class="meta">
       Cancelada {{ appointment.cancellation_initiator === 'patient' ? 'pelo paciente' : 'pela clínica' }}
@@ -62,12 +79,40 @@ const formattedDate = computed(() => {
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 12px;
+  border-left: 4px solid var(--accent-color);
+  border-radius: var(--radius-md);
+  padding: 14px;
   box-shadow: var(--shadow);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  cursor: grab;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+}
+
+.card:active {
+  cursor: grabbing;
+}
+
+/*
+ * O SortableJS (modo forceFallback) clona o card e move o clone via
+ * transform a cada movimento do mouse. Sem isso, a transition acima
+ * suaviza cada atualização de posição em 150ms, fazendo o card "atrasar"
+ * em relação ao cursor e parecer pesado/lento para arrastar entre colunas.
+ */
+.card.sortable-fallback,
+.card.sortable-drag,
+.card.sortable-chosen {
+  transition: none !important;
+}
+
+.card-ghost {
+  opacity: 0.4;
+  border-style: dashed;
 }
 
 .card-header {
@@ -83,16 +128,36 @@ const formattedDate = computed(() => {
   white-space: nowrap;
 }
 
+.patient-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatar {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--accent-color) 18%, var(--surface-tint));
+  color: var(--accent-color);
+  font-size: 12.5px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .patient-name {
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text-h);
-  margin: 2px 0 0;
+  margin: 0;
 }
 
 .practitioner {
   font-size: 13px;
   color: var(--text-muted);
-  margin: 0;
+  margin: 1px 0 0;
 }
 
 .meta {
@@ -109,22 +174,23 @@ const formattedDate = computed(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .action-btn {
   border: 1px solid var(--border);
   background: var(--bg);
   color: var(--text);
-  border-radius: 6px;
-  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  padding: 6px 13px;
   font-size: 12.5px;
-  font-weight: 600;
-  transition: background 0.15s;
+  font-weight: 700;
+  transition: background 0.15s, transform 0.15s;
 }
 
 .action-btn:hover {
   background: var(--accent-bg);
+  transform: translateY(-1px);
 }
 
 .action-confirmed,
