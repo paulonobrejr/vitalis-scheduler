@@ -99,7 +99,7 @@ healthtech/
 │   ├── app/Models/         Eloquent models
 │   ├── app/Observers/      trilha de auditoria automática
 │   ├── app/Policies/       autorização (quem pode ver/mover o quê)
-│   └── tests/              Pest — Feature, Unit e Concurrency
+│   └── tests/              Pest — Feature e Concurrency
 ├── frontend/       Vue 3 + Composition API + TypeScript + Pinia + Vite
 ├── docs/adr/       Architecture Decision Records
 └── docker-compose.yml

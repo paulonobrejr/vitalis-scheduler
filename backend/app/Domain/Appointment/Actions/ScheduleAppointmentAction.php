@@ -9,13 +9,8 @@ use App\Models\Practitioner;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Cria uma nova consulta. Nao verifica conflito com outras consultas ainda
- * nao confirmadas de proposito: varias solicitacoes concorrentes podem
- * coexistir como "Agendada" no mesmo horario (ex: recepcao tentando
- * encaixar o paciente em mais de uma opcao) - o conflito de agenda so e
- * arbitrado no momento da confirmacao, em ConfirmAppointmentAction.
- */
+// Nao checa conflito de agenda aqui de proposito - varias "Scheduled"
+// concorrentes podem coexistir; o conflito e arbitrado so na confirmacao.
 class ScheduleAppointmentAction
 {
     public function execute(
@@ -30,7 +25,7 @@ class ScheduleAppointmentAction
             $practitioner = Practitioner::findOrFail($practitionerId);
 
             if (! $practitioner->hasAvailabilityFor($scheduledAt, $durationMinutes)) {
-                throw new OutsideAvailabilityException();
+                throw new OutsideAvailabilityException;
             }
 
             return Appointment::create([

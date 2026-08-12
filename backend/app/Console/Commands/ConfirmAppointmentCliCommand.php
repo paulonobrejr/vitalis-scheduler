@@ -8,14 +8,8 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
-/**
- * Comando auxiliar usado apenas pelo teste de concorrencia
- * (AppointmentConcurrencyTest): dispara a confirmacao em um processo PHP
- * separado, com sua propria conexao de banco, para simular duas
- * requisicoes HTTP realmente simultaneas tentando confirmar o mesmo
- * horario - algo que uma unica requisicao de teste nao consegue reproduzir
- * de verdade, ja que roda numa unica conexao/processo sequencial.
- */
+// Usado por AppointmentConcurrencyTest para confirmar em um processo PHP
+// separado, simulando duas requisicoes realmente simultaneas.
 #[Signature('appointments:confirm-cli {appointmentId}')]
 #[Description('Confirma uma consulta via CLI, usado por testes de concorrência')]
 class ConfirmAppointmentCliCommand extends Command

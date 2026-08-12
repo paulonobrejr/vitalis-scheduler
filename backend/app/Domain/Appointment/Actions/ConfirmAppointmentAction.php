@@ -9,15 +9,7 @@ use App\Models\Appointment;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Confirma uma consulta - o ponto do ciclo de vida onde o conflito de
- * agenda e de fato arbitrado. Ver docs/adr/0002-concorrencia-no-conflito-de-agenda.md
- * e docs/adr/0005-exclusion-constraint-sobreposicao-de-horarios.md para a
- * explicacao completa da estrategia de dupla camada usada aqui: checagem
- * otimista (lockForUpdate) + exclusion constraint no banco como arbitro
- * final para o caso de "phantom read" entre duas consultas que ainda nao
- * existiam como confirmadas quando cada transacao leu o estado.
- */
+// Estrategia de concorrencia detalhada em docs/adr/0002 e docs/adr/0005.
 class ConfirmAppointmentAction extends TransitionAction
 {
     /**
@@ -27,9 +19,7 @@ class ConfirmAppointmentAction extends TransitionAction
      */
     private const CONFLICT_SQLSTATES = ['23P01', '23505'];
 
-    public function __construct(private readonly AppointmentNotifier $notifier)
-    {
-    }
+    public function __construct(private readonly AppointmentNotifier $notifier) {}
 
     public function execute(int $appointmentId, ?int $changedByUserId = null): Appointment
     {
@@ -59,7 +49,7 @@ class ConfirmAppointmentAction extends TransitionAction
                 ->exists();
 
             if ($conflict) {
-                throw new ScheduleConflictException();
+                throw new ScheduleConflictException;
             }
 
             $appointment->transitionChangedByUserId = $changedByUserId;
@@ -74,18 +64,14 @@ class ConfirmAppointmentAction extends TransitionAction
                     throw $e;
                 }
 
-                // Nenhuma das duas consultas concorrentes tinha status "confirmed"
-                // no momento da checagem acima (ambas ainda "scheduled"), entao a
-                // consulta de conflito nao encontrou nada para travar. A exclusion
-                // constraint do banco e quem realmente arbitra esse caso.
-                throw new ScheduleConflictException();
+                // Arbitro final para o caso em que a checagem acima nao pegou o conflito.
+                throw new ScheduleConflictException;
             }
 
             return $appointment->fresh();
         }, 3);
 
-        // Disparada apos o commit: uma falha no envio nunca deve reverter a
-        // confirmacao, e o job so entra na fila se a transacao realmente vingou.
+        // Apos o commit: falha no envio nao deve reverter a confirmacao.
         $this->notifier->notifyStatusChanged($appointment);
 
         return $appointment;

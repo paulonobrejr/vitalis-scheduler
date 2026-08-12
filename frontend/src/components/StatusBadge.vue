@@ -27,9 +27,9 @@ const icon = computed(() => iconFor(props.status))
   align-items: center;
   gap: 6px;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--badge-color);
   background: color-mix(in srgb, var(--badge-color) 14%, transparent);
   border: 1px solid color-mix(in srgb, var(--badge-color) 35%, transparent);

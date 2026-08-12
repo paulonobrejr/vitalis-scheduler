@@ -10,9 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 class CancelAppointmentAction extends TransitionAction
 {
-    public function __construct(private readonly AppointmentNotifier $notifier)
-    {
-    }
+    public function __construct(private readonly AppointmentNotifier $notifier) {}
 
     public function execute(
         int $appointmentId,

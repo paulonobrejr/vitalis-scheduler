@@ -51,7 +51,7 @@ class UserFactory extends Factory
     {
         return $this->state(fn () => [
             'role' => UserRole::Practitioner,
-            'practitioner_id' => $practitioner?->id ?? Practitioner::factory(),
+            'practitioner_id' => $practitioner instanceof Practitioner ? $practitioner->id : Practitioner::factory(),
         ]);
     }
 }

@@ -5,13 +5,6 @@ namespace App\Observers;
 use App\Models\Appointment;
 use App\Models\AppointmentStatusHistory;
 
-/**
- * Grava a trilha de auditoria da consulta automaticamente: uma entrada e
- * criada sempre que o status muda, sem que cada Action precise se
- * preocupar em fazer esse registro manualmente. Isso garante que nenhuma
- * mudanca de status escape do historico, mesmo que uma nova forma de
- * alterar o status seja adicionada no futuro.
- */
 class AppointmentObserver
 {
     public function created(Appointment $appointment): void

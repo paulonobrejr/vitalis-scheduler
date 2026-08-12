@@ -1,0 +1,26 @@
+includes:
+    - ./vendor/larastan/larastan/extension.neon
+
+parameters:
+    paths:
+        - app
+        - database
+        - routes
+        - tests
+
+    level: 5
+
+    tmpDir: storage/framework/phpstan
+
+    ignoreErrors:
+        # Faker\Generator delega para os providers do locale (pt_BR) via
+        # __call em tempo de execucao; PHPStan nao ve esses metodos estaticamente.
+        -
+            message: '#Call to an undefined method Faker\\Generator::cpf\(\)#'
+            path: database/factories/PatientFactory.php
+
+        # Pest reatribui o $this de test()/it() para a TestCase em tempo de
+        # execucao; PHPStan so conhece a assinatura estatica de TestCall.
+        -
+            message: '#Call to an undefined method Pest\\PendingCalls\\TestCall::(actingAs|getJson)\(\)#'
+            path: tests/*

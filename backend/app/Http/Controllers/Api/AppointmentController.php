@@ -14,6 +14,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Appointment\CancelAppointmentRequest;
 use App\Http\Requests\Appointment\RescheduleAppointmentRequest;
 use App\Http\Requests\Appointment\ScheduleAppointmentRequest;
+use App\Http\Requests\Appointment\TransitionAppointmentRequest;
 use App\Http\Resources\AppointmentResource;
 use App\Models\Appointment;
 use Carbon\Carbon;
@@ -80,37 +81,29 @@ class AppointmentController extends Controller
         return new AppointmentResource($appointment->load(['patient', 'practitioner']));
     }
 
-    public function confirm(Request $request, Appointment $appointment, ConfirmAppointmentAction $action)
+    public function confirm(TransitionAppointmentRequest $request, Appointment $appointment, ConfirmAppointmentAction $action)
     {
-        $this->authorize('update', $appointment);
-
         $result = $action->execute($appointment->id, $request->user()->id);
 
         return new AppointmentResource($result->load(['patient', 'practitioner']));
     }
 
-    public function start(Request $request, Appointment $appointment, StartAppointmentAction $action)
+    public function start(TransitionAppointmentRequest $request, Appointment $appointment, StartAppointmentAction $action)
     {
-        $this->authorize('update', $appointment);
-
         $result = $action->execute($appointment->id, $request->user()->id);
 
         return new AppointmentResource($result->load(['patient', 'practitioner']));
     }
 
-    public function complete(Request $request, Appointment $appointment, CompleteAppointmentAction $action)
+    public function complete(TransitionAppointmentRequest $request, Appointment $appointment, CompleteAppointmentAction $action)
     {
-        $this->authorize('update', $appointment);
-
         $result = $action->execute($appointment->id, $request->user()->id);
 
         return new AppointmentResource($result->load(['patient', 'practitioner']));
     }
 
-    public function noShow(Request $request, Appointment $appointment, MarkNoShowAction $action)
+    public function noShow(TransitionAppointmentRequest $request, Appointment $appointment, MarkNoShowAction $action)
     {
-        $this->authorize('update', $appointment);
-
         $result = $action->execute($appointment->id, $request->user()->id);
 
         return new AppointmentResource($result->load(['patient', 'practitioner']));

@@ -3,12 +3,8 @@ import { ref } from 'vue'
 import api from '../services/api'
 import type { Availability, PaginatedResponse, PaginationMeta, Patient, Practitioner } from '../types/api'
 
-/**
- * Pacientes e profissionais sao tratados como um "diretorio" auxiliar,
- * usado tanto para popular selects (ensureLoaded, carregado uma vez) quanto
- * pela tela de cadastro (/cadastros, ver DirectoryView.vue), que lista e
- * cria novos registros.
- */
+// Usado tanto para popular selects (ensureLoaded) quanto pela tela de
+// cadastro (/cadastros, ver DirectoryView.vue), que lista e cria registros.
 export const useDirectoryStore = defineStore('directory', () => {
   const patients = ref<Patient[]>([])
   const patientsMeta = ref<PaginationMeta | null>(null)

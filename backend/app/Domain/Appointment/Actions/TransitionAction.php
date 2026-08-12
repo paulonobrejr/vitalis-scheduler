@@ -8,10 +8,7 @@ use App\Models\Appointment;
 
 abstract class TransitionAction
 {
-    /**
-     * Recarrega a consulta com lock pessimista - deve ser chamado sempre
-     * dentro de uma DB::transaction ja aberta pela Action concreta.
-     */
+    // Deve ser chamado dentro de uma DB::transaction ja aberta pela Action.
     protected function lockAppointment(int $id): Appointment
     {
         return Appointment::whereKey($id)->lockForUpdate()->firstOrFail();

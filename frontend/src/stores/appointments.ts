@@ -124,12 +124,12 @@ export const useAppointmentsStore = defineStore('appointments', () => {
     const response = await api.post<Appointment>(`/appointments/${id}/reschedule`, {
       scheduled_at: scheduledAt,
     })
-    // A API so devolve a consulta NOVA (a original vira "Remarcada" no
-    // banco, mas o endpoint nao retorna esse objeto atualizado) - removemos
-    // a original da lista ativa para nao deixa-la presa numa coluna errada
-    // ate o proximo fetchActive().
-    appointments.value = removeFrom(appointments.value, id)
+    // A API so devolve a consulta NOVA no corpo da resposta (a original vira
+    // "Remarcada" no banco) - busca a original de novo para que ela saia da
+    // lista ativa e entre no historico com o status correto, em vez de ficar
+    // presa numa coluna errada ate o proximo fetchActive().
     upsert(response.data)
+    await fetchDetail(id)
     return response.data
   }
 

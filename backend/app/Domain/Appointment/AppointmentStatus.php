@@ -2,12 +2,6 @@
 
 namespace App\Domain\Appointment;
 
-/**
- * Modela o ciclo de vida da consulta como uma maquina de estados finita.
- * Cada valor sabe para quais outros valores pode transicionar - a fonte
- * unica de verdade sobre transicoes validas fica aqui, nao espalhada
- * pelos controllers ou pelas Actions.
- */
 enum AppointmentStatus: string
 {
     case Scheduled = 'scheduled';
@@ -18,10 +12,6 @@ enum AppointmentStatus: string
     case Cancelled = 'cancelled';
     case NoShow = 'no_show';
 
-    /**
-     * Status que ainda ocupam um horario na agenda do profissional.
-     * Usado pela checagem de conflito de agenda.
-     */
     public static function activeStates(): array
     {
         return [self::Scheduled, self::Confirmed, self::InProgress];
@@ -32,12 +22,8 @@ enum AppointmentStatus: string
         return [self::Completed, self::Rescheduled, self::Cancelled, self::NoShow];
     }
 
-    /**
-     * Status que efetivamente geram conflito de agenda: uma consulta so
-     * "trava" o horario do profissional depois de confirmada. Varias
-     * consultas "Agendada" podem coexistir no mesmo horario (pedidos
-     * concorrentes ainda nao confirmados) - so uma vence a confirmacao.
-     */
+    // So a partir de Confirmed a consulta trava o horario; varias "Scheduled"
+    // concorrentes podem coexistir até a confirmacao.
     public static function conflictingStates(): array
     {
         return [self::Confirmed, self::InProgress];
@@ -79,10 +65,6 @@ enum AppointmentStatus: string
         };
     }
 
-    /**
-     * Descricao curta em linguagem natural, usada para mensagens de erro e
-     * tooltips na interface, para nao expor jargao tecnico ao usuario final.
-     */
     public function description(): string
     {
         return match ($this) {

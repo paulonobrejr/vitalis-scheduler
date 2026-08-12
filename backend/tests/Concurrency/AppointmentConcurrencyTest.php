@@ -18,7 +18,7 @@ test('apenas uma de duas confirmacoes simultaneas para o mesmo horario vence', f
     $practitioner = Practitioner::factory()->withWeekdayAvailability()->create();
     $slot = Carbon\Carbon::now()->next(Carbon\Carbon::TUESDAY)->setTime(10, 0);
 
-    $scheduler = new ScheduleAppointmentAction();
+    $scheduler = new ScheduleAppointmentAction;
     $first = $scheduler->execute(Patient::factory()->create()->id, $practitioner->id, $slot);
     $second = $scheduler->execute(Patient::factory()->create()->id, $practitioner->id, $slot);
 
