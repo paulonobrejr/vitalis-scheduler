@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import type { Appointment } from '../types/api'
 import { useDialogA11y } from '../composables/useDialogA11y'
+import { useDirectoryStore } from '../stores/directory'
+import PractitionerAvailabilityPicker from './PractitionerAvailabilityPicker.vue'
 
 const props = defineProps<{
   appointment: Appointment
@@ -14,15 +16,38 @@ const emit = defineEmits<{
 
 useDialogA11y(() => emit('close'))
 
-const newDateTime = ref('')
+const directory = useDirectoryStore()
+
+const newScheduledAt = ref('')
+const isTimeValid = ref(false)
 const error = ref('')
 
+onMounted(() => {
+  directory.ensureLoaded()
+})
+
+// O agendamento embutido nao carrega as disponibilidades do profissional
+// (AppointmentController nao faz eager load disso) - busca no directory,
+// que ja carrega practitioner.availabilities por completo.
+const practitionerAvailabilities = computed(
+  () => directory.practitioners.find((p) => p.id === props.appointment.practitioner.id)?.availabilities ?? [],
+)
+
+function handleAvailabilityChange(payload: { scheduledAt: string; valid: boolean }) {
+  newScheduledAt.value = payload.scheduledAt
+  isTimeValid.value = payload.valid
+}
+
 function submit() {
-  if (!newDateTime.value) {
+  if (!newScheduledAt.value) {
     error.value = 'Escolha a nova data e horário.'
     return
   }
-  emit('confirm', new Date(newDateTime.value).toISOString())
+  if (!isTimeValid.value) {
+    error.value = 'Escolha um horário dentro da disponibilidade do profissional.'
+    return
+  }
+  emit('confirm', newScheduledAt.value)
 }
 </script>
 
@@ -45,10 +70,7 @@ function submit() {
         A consulta atual será preservada no histórico e vinculada à nova consulta criada.
       </p>
 
-      <label class="field">
-        Novo horário
-        <input v-model="newDateTime" type="datetime-local" />
-      </label>
+      <PractitionerAvailabilityPicker :availabilities="practitionerAvailabilities" @change="handleAvailabilityChange" />
 
       <p v-if="error" class="error">{{ error }}</p>
 

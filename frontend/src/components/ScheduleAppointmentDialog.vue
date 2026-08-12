@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { useDirectoryStore } from '../stores/directory'
 import { useDialogA11y } from '../composables/useDialogA11y'
+import PractitionerAvailabilityPicker from './PractitionerAvailabilityPicker.vue'
 
 const emit = defineEmits<{
   confirm: [payload: { patient_id: number; practitioner_id: number; scheduled_at: string }]
@@ -14,23 +15,38 @@ const directory = useDirectoryStore()
 
 const patientId = ref<number | null>(null)
 const practitionerId = ref<number | null>(null)
-const dateTime = ref('')
+const scheduledAt = ref('')
+const isTimeValid = ref(false)
 const error = ref('')
 
 onMounted(() => {
   directory.ensureLoaded()
 })
 
+const selectedPractitioner = computed(
+  () => directory.practitioners.find((p) => p.id === practitionerId.value) ?? null,
+)
+
+function handleAvailabilityChange(payload: { scheduledAt: string; valid: boolean }) {
+  scheduledAt.value = payload.scheduledAt
+  isTimeValid.value = payload.valid
+}
+
 function submit() {
-  if (!patientId.value || !practitionerId.value || !dateTime.value) {
+  if (!patientId.value || !practitionerId.value || !scheduledAt.value) {
     error.value = 'Preencha paciente, profissional e horário.'
+    return
+  }
+
+  if (!isTimeValid.value) {
+    error.value = 'Escolha um horário dentro da disponibilidade do profissional.'
     return
   }
 
   emit('confirm', {
     patient_id: patientId.value,
     practitioner_id: practitionerId.value,
-    scheduled_at: new Date(dateTime.value).toISOString(),
+    scheduled_at: scheduledAt.value,
   })
 }
 </script>
@@ -66,10 +82,13 @@ function submit() {
         </select>
       </label>
 
-      <label class="field">
-        Data e horário
-        <input v-model="dateTime" type="datetime-local" />
-      </label>
+      <PractitionerAvailabilityPicker
+        v-if="selectedPractitioner"
+        :availabilities="selectedPractitioner.availabilities ?? []"
+        :practitioner-name="selectedPractitioner.name"
+        @change="handleAvailabilityChange"
+      />
+      <p v-else class="availability-placeholder">Selecione um profissional para ver os horários disponíveis.</p>
 
       <p v-if="error" class="error">{{ error }}</p>
 
@@ -80,3 +99,11 @@ function submit() {
     </div>
   </div>
 </template>
+
+<style scoped>
+.availability-placeholder {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin: -4px 0 14px;
+}
+</style>

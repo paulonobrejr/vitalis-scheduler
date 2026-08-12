@@ -14,7 +14,7 @@ vi.mock('../services/api', () => ({
 function makeAppointment(overrides: Partial<Appointment> = {}): Appointment {
   return {
     id: 1,
-    patient: { id: 1, name: 'Paciente', cpf: '***', phone: '', email: '', birth_date: '' },
+    patient: { id: 1, name: 'Paciente' },
     practitioner: { id: 1, name: 'Profissional', specialty: 'Clínico' },
     scheduled_at: '2026-08-05T10:00:00Z',
     ends_at: '2026-08-05T10:30:00Z',

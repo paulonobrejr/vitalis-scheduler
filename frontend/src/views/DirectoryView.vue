@@ -5,6 +5,7 @@ import { useDirectoryStore } from '../stores/directory'
 import PatientForm from '../components/PatientForm.vue'
 import PractitionerForm from '../components/PractitionerForm.vue'
 import type { Availability } from '../types/api'
+import { maskCpf } from '../utils/patientFormatting'
 
 const directory = useDirectoryStore()
 const router = useRouter()
@@ -106,7 +107,7 @@ async function loadMorePatients() {
           <ul class="entity-list">
             <li v-for="patient in directory.patients" :key="patient.id">
               <strong>{{ patient.name }}</strong>
-              <span>{{ patient.cpf }} · {{ patient.phone }} · {{ patient.email }}</span>
+              <span>{{ maskCpf(patient.cpf) }} · {{ patient.phone }} · {{ patient.email }}</span>
             </li>
           </ul>
           <button

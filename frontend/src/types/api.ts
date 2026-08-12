@@ -17,6 +17,15 @@ export interface Patient {
   birth_date: string
 }
 
+// Representacao minima do paciente dentro de uma consulta - a API
+// (PatientSummaryResource) so envia id e nome aqui; dado sensivel do
+// paciente (cpf/telefone/e-mail/nascimento) fica restrito a GET /patients,
+// que nenhuma tela de consulta precisa consumir.
+export interface PatientSummary {
+  id: number
+  name: string
+}
+
 export interface Availability {
   weekday: number
   starts_at: string
@@ -57,7 +66,7 @@ export interface AppointmentStatusHistoryEntry {
 
 export interface Appointment {
   id: number
-  patient: Patient
+  patient: PatientSummary
   practitioner: Practitioner
   scheduled_at: string
   ends_at: string
