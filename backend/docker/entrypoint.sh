@@ -1,6 +1,13 @@
 #!/bin/sh
 set -e
 
+# O volume bind-mount de ./backend sobrescreve o chown feito em build-time no
+# Dockerfile, e comandos rodados como root (ex: docker compose exec app ...)
+# deixam arquivos em storage/bootstrap-cache com dono root — PHP-FPM roda como
+# www-data e passa a falhar ao gravar log/cache. Reforcar a cada start evita
+# que isso volte a mascarar excecoes reais como 500 opaco.
+chown -R www-data:www-data storage bootstrap/cache
+
 if ! grep -q '^APP_KEY=.\+' .env 2>/dev/null; then
     php artisan key:generate --force
 fi
