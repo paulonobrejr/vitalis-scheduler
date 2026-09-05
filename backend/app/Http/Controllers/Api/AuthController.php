@@ -18,7 +18,7 @@ class AuthController extends Controller
 
         if (! Auth::once($credentials)) {
             throw ValidationException::withMessages([
-                'email' => ['E-mail ou senha inválidos.'],
+                'email' => ['Invalid email or password.'],
             ]);
         }
 

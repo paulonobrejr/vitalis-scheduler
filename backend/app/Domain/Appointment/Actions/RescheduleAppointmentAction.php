@@ -14,8 +14,9 @@ use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
-// A consulta original vira "Rescheduled" (estado final); uma nova consulta e
-// criada com o novo horario, preservando o registro em vez de sobrescreve-lo.
+// The original appointment becomes "Rescheduled" (final state); a new
+// appointment is created with the new time, preserving the record instead of
+// overwriting it.
 class RescheduleAppointmentAction extends TransitionAction
 {
     use DetectsDatabaseConflicts;
@@ -25,9 +26,9 @@ class RescheduleAppointmentAction extends TransitionAction
 
     public function execute(int $appointmentId, Carbon $newScheduledAt, ?int $changedByUserId = null): Appointment
     {
-        // 3 tentativas: mesma logica de ConfirmAppointmentAction/ScheduleAppointmentAction
-        // - a exclusion constraint via GiST pode deadlockar duas transacoes
-        // concorrentes (SQLSTATE 40P01), e o Laravel reexecuta automaticamente.
+        // 3 attempts: same logic as ConfirmAppointmentAction/ScheduleAppointmentAction
+        // - the exclusion constraint via GiST can deadlock two concurrent
+        // transactions (SQLSTATE 40P01), and Laravel retries automatically.
         $newAppointment = DB::transaction(function () use ($appointmentId, $newScheduledAt, $changedByUserId) {
             $original = $this->lockAppointment($appointmentId);
 
@@ -64,7 +65,7 @@ class RescheduleAppointmentAction extends TransitionAction
                 throw new DuplicatePatientAppointmentException;
             }
 
-            $original->transitionReason = "Remarcada para a consulta #{$newAppointment->id}.";
+            $original->transitionReason = "Rescheduled to appointment #{$newAppointment->id}.";
             $original->transitionChangedByUserId = $changedByUserId;
             $original->status = AppointmentStatus::Rescheduled;
             $original->save();

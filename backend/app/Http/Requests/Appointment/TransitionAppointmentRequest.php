@@ -4,7 +4,7 @@ namespace App\Http\Requests\Appointment;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-// Usada por confirm/start/complete/no-show, que nao tem corpo de entrada.
+// Used by confirm/start/complete/no-show, which have no request body.
 class TransitionAppointmentRequest extends FormRequest
 {
     public function authorize(): bool

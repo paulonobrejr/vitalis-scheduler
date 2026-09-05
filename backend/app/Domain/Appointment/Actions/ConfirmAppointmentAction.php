@@ -10,7 +10,7 @@ use App\Models\Appointment;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
-// Estrategia de concorrencia detalhada em docs/adr/0002 e docs/adr/0005.
+// Concurrency strategy detailed in docs/adr/0002 and docs/adr/0005.
 class ConfirmAppointmentAction extends TransitionAction
 {
     use DetectsDatabaseConflicts;
@@ -19,13 +19,13 @@ class ConfirmAppointmentAction extends TransitionAction
 
     public function execute(int $appointmentId, ?int $changedByUserId = null): Appointment
     {
-        // 3 tentativas: uma exclusion constraint via GiST (ao contrario de um
-        // unique index simples) pode fazer duas transacoes concorrentes se
-        // travarem mutuamente ao checar sobreposicao (SQLSTATE 40P01,
-        // "deadlock detected") - o Postgres aborta uma das duas para destravar.
-        // O Laravel detecta esse SQLSTATE e reexecuta a closure automaticamente;
-        // no reexecução, a checagem otimista abaixo ja ve a consulta vencedora
-        // como confirmada e retorna o conflito corretamente pela via normal.
+        // 3 attempts: an exclusion constraint via GiST (unlike a plain unique
+        // index) can make two concurrent transactions deadlock each other while
+        // checking for overlap (SQLSTATE 40P01, "deadlock detected") - Postgres
+        // aborts one of them to break the deadlock. Laravel detects this
+        // SQLSTATE and automatically retries the closure; on retry, the
+        // optimistic check below already sees the winning appointment as
+        // confirmed and reports the conflict correctly through the normal path.
         $appointment = DB::transaction(function () use ($appointmentId, $changedByUserId) {
             $appointment = $this->lockAppointment($appointmentId);
 
@@ -33,8 +33,8 @@ class ConfirmAppointmentAction extends TransitionAction
 
             $endsAt = $appointment->endsAt();
 
-            // Sobreposicao de intervalos classica: [inicio1, fim1) e
-            // [inicio2, fim2) se cruzam se inicio1 < fim2 E inicio2 < fim1.
+            // Classic interval overlap check: [start1, end1) and
+            // [start2, end2) intersect if start1 < end2 AND start2 < end1.
             $conflict = Appointment::query()
                 ->where('practitioner_id', $appointment->practitioner_id)
                 ->where('id', '!=', $appointment->id)
@@ -58,14 +58,14 @@ class ConfirmAppointmentAction extends TransitionAction
                     throw $e;
                 }
 
-                // Arbitro final para o caso em que a checagem acima nao pegou o conflito.
+                // Final arbiter for the case where the check above missed the conflict.
                 throw new ScheduleConflictException;
             }
 
             return $appointment->fresh();
         }, 3);
 
-        // Apos o commit: falha no envio nao deve reverter a confirmacao.
+        // After commit: a delivery failure must not roll back the confirmation.
         $this->notifier->notifyStatusChanged($appointment);
 
         return $appointment;

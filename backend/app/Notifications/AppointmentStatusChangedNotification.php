@@ -30,16 +30,16 @@ class AppointmentStatusChangedNotification extends Notification implements Shoul
     public function toMail(object $notifiable): MailMessage
     {
         $appointment = $this->appointment;
-        $when = $appointment->scheduled_at->translatedFormat('d/m/Y \à\s H:i');
+        $when = $appointment->scheduled_at->translatedFormat('M j, Y \a\t H:i');
 
         $message = (new MailMessage)
-            ->subject("Sua consulta está \"{$appointment->status->label()}\"")
-            ->greeting("Olá, {$appointment->patient->name}!")
-            ->line("Sua consulta com {$appointment->practitioner->name} em {$when} agora está: {$appointment->status->label()}.")
+            ->subject("Your appointment is now \"{$appointment->status->label()}\"")
+            ->greeting("Hello, {$appointment->patient->name}!")
+            ->line("Your appointment with {$appointment->practitioner->name} on {$when} is now: {$appointment->status->label()}.")
             ->line($appointment->status->description());
 
         if ($appointment->status === AppointmentStatus::Cancelled && $appointment->cancellation_reason) {
-            $message->line("Motivo do cancelamento: {$appointment->cancellation_reason}");
+            $message->line("Cancellation reason: {$appointment->cancellation_reason}");
         }
 
         return $message;

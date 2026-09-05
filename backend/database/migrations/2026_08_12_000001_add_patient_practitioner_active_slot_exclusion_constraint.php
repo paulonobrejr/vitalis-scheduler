@@ -4,14 +4,14 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A constraint de sobreposicao existente (2026_08_11_000001) so protege o
- * profissional a partir de "confirmed"/"in_progress" - varias "Scheduled"
- * concorrentes de PACIENTES DIFERENTES podem coexistir de proposito (duas
- * pessoas concorrendo pelo mesmo horario popular). O buraco real e o MESMO
- * paciente conseguir duas solicitacoes "Agendada" identicas com o mesmo
- * profissional no mesmo horario - isso nao e concorrencia legitima, e
- * duplicidade. Esta constraint cobre exatamente esse caso, incluindo
- * "scheduled" no filtro de status.
+ * The existing overlap constraint (2026_08_11_000001) only protects the
+ * practitioner starting from "confirmed"/"in_progress" - multiple concurrent
+ * "Scheduled" appointments from DIFFERENT PATIENTS can coexist on purpose
+ * (two people competing for the same popular time slot). The real gap is the
+ * SAME patient getting two identical "Scheduled" requests with the same
+ * practitioner at the same time - that's not legitimate concurrency, it's
+ * duplication. This constraint covers exactly that case, including
+ * "scheduled" in the status filter.
  */
 return new class extends Migration
 {

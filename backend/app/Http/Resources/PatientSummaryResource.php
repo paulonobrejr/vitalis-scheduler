@@ -7,12 +7,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Representacao minima do paciente para contextos que so precisam
- * identifica-lo visualmente (board/lista/agenda de consultas). Minimizacao
- * de dados exigida pela LGPD (art. 5o, II e art. 6o, III): CPF, telefone,
- * e-mail e data de nascimento nao sao usados em nenhuma tela que consome
- * consultas, entao nao ha motivo para trafega-los aqui - quem precisa do
- * cadastro completo do paciente usa PatientResource via GET /patients(/{id}).
+ * Minimal patient representation for contexts that only need to identify
+ * them visually (appointments board/list/agenda). Data minimization required
+ * by LGPD (Brazil's data protection law, art. 5, II and art. 6, III): CPF,
+ * phone, email and birth date are not used on any screen that consumes
+ * appointments, so there's no reason to send them here - anyone who needs
+ * the patient's full record uses PatientResource via GET /patients(/{id}).
  *
  * @mixin Patient
  */

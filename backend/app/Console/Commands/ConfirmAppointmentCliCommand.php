@@ -8,10 +8,10 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
-// Usado por AppointmentConcurrencyTest para confirmar em um processo PHP
-// separado, simulando duas requisicoes realmente simultaneas.
+// Used by AppointmentConcurrencyTest to confirm from a separate PHP
+// process, simulating two genuinely simultaneous requests.
 #[Signature('appointments:confirm-cli {appointmentId}')]
-#[Description('Confirma uma consulta via CLI, usado por testes de concorrência')]
+#[Description('Confirms an appointment via CLI, used by concurrency tests')]
 class ConfirmAppointmentCliCommand extends Command
 {
     public function handle(ConfirmAppointmentAction $action): int

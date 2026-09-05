@@ -25,10 +25,10 @@ class Patient extends Model
     ];
 
     /**
-     * cpf_hash e um detalhe de implementacao (indice cego para lookup/
-     * unicidade do CPF cifrado) - nunca deve ser exposto por nenhum
-     * endpoint, mesmo que no futuro algum serializar o model direto sem
-     * passar por PatientResource.
+     * cpf_hash is an implementation detail (blind index for lookup/
+     * uniqueness of the encrypted CPF) - it must never be exposed by any
+     * endpoint, even if something in the future serializes the model
+     * directly without going through PatientResource.
      */
     protected $hidden = ['cpf_hash'];
 
@@ -36,11 +36,11 @@ class Patient extends Model
     {
         return [
             'birth_date' => 'date',
-            // Criptografado em repouso (LGPD art. 5o, II) - o cast decripta
-            // de forma transparente ao ler o atributo, entao o restante do
-            // codigo (maskedCpf(), PatientResource, etc) continua
-            // acessando $this->cpf como texto simples normalmente. Ver
-            // docs/adr/0006-criptografia-de-cpf-em-repouso.md.
+            // Encrypted at rest (LGPD art. 5, II) - the cast transparently
+            // decrypts when the attribute is read, so the rest of the code
+            // (maskedCpf(), PatientResource, etc) keeps accessing $this->cpf
+            // as plain text as usual. See
+            // docs/adr/0006-cpf-encryption-at-rest.md.
             'cpf' => 'encrypted',
         ];
     }
@@ -55,9 +55,9 @@ class Patient extends Model
     }
 
     /**
-     * Indice cego deterministico do CPF, usado para lookup/unicidade sem
-     * depender do valor cifrado (nao deterministico por causa do IV
-     * aleatorio do cast `encrypted`).
+     * Deterministic blind index of the CPF, used for lookup/uniqueness
+     * without depending on the encrypted value (non-deterministic because of
+     * the `encrypted` cast's random IV).
      */
     public static function hashCpf(string $cpf): string
     {

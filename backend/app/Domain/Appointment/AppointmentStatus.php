@@ -22,8 +22,8 @@ enum AppointmentStatus: string
         return [self::Completed, self::Rescheduled, self::Cancelled, self::NoShow];
     }
 
-    // So a partir de Confirmed a consulta trava o horario; varias "Scheduled"
-    // concorrentes podem coexistir até a confirmacao.
+    // Only from Confirmed onward does the appointment lock the time slot;
+    // multiple concurrent "Scheduled" appointments can coexist until confirmation.
     public static function conflictingStates(): array
     {
         return [self::Confirmed, self::InProgress];
@@ -35,7 +35,7 @@ enum AppointmentStatus: string
     }
 
     /**
-     * @return AppointmentStatus[] status para os quais esta transicao e permitida.
+     * @return AppointmentStatus[] statuses this transition is allowed to move to.
      */
     public function transitionsTo(): array
     {
@@ -55,26 +55,26 @@ enum AppointmentStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Scheduled => 'Agendada',
-            self::Confirmed => 'Confirmada',
-            self::InProgress => 'Em Atendimento',
-            self::Completed => 'Realizada',
-            self::Rescheduled => 'Remarcada',
-            self::Cancelled => 'Cancelada',
-            self::NoShow => 'Não Compareceu',
+            self::Scheduled => 'Scheduled',
+            self::Confirmed => 'Confirmed',
+            self::InProgress => 'In Progress',
+            self::Completed => 'Completed',
+            self::Rescheduled => 'Rescheduled',
+            self::Cancelled => 'Cancelled',
+            self::NoShow => 'No-Show',
         };
     }
 
     public function description(): string
     {
         return match ($this) {
-            self::Scheduled => 'Consulta criada, aguardando confirmação de horário.',
-            self::Confirmed => 'Horário confirmado para paciente e profissional.',
-            self::InProgress => 'Atendimento em andamento.',
-            self::Completed => 'Atendimento concluído.',
-            self::Rescheduled => 'Consulta remarcada para um novo horário.',
-            self::Cancelled => 'Consulta cancelada.',
-            self::NoShow => 'Paciente não compareceu ao horário confirmado.',
+            self::Scheduled => 'Appointment created, awaiting time slot confirmation.',
+            self::Confirmed => 'Time slot confirmed for patient and practitioner.',
+            self::InProgress => 'Appointment currently in progress.',
+            self::Completed => 'Appointment completed.',
+            self::Rescheduled => 'Appointment rescheduled to a new time slot.',
+            self::Cancelled => 'Appointment cancelled.',
+            self::NoShow => 'Patient did not show up for the confirmed time slot.',
         };
     }
 }

@@ -20,14 +20,14 @@ class StorePatientRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            // cpf e armazenado cifrado (cast `encrypted`, IV aleatorio a
-            // cada save) - a regra `unique` do Laravel compararia contra o
-            // ciphertext em repouso e nunca encontraria duplicata. A
-            // unicidade real e verificada via cpf_hash, o indice cego
-            // deterministico. Ver docs/adr/0006-criptografia-de-cpf-em-repouso.md.
+            // cpf is stored encrypted (cast `encrypted`, random IV on every
+            // save) - Laravel's `unique` rule would compare against the
+            // ciphertext at rest and never find a duplicate. Real uniqueness
+            // is checked via cpf_hash, the deterministic blind index. See
+            // docs/adr/0006-cpf-encryption-at-rest.md.
             'cpf' => ['required', 'digits:11', function ($attribute, $value, $fail) {
                 if (Patient::query()->where('cpf_hash', Patient::hashCpf($value))->exists()) {
-                    $fail('Este CPF já está cadastrado.');
+                    $fail('This CPF is already registered.');
                 }
             }],
             'phone' => ['required', 'string', 'max:20'],

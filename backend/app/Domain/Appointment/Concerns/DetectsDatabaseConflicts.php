@@ -5,12 +5,12 @@ namespace App\Domain\Appointment\Concerns;
 use Illuminate\Database\QueryException;
 
 /**
- * SQLSTATE do Postgres para exclusion_violation (constraint EXCLUDE) e
- * unique_violation - ambos significam "outro registro já ocupa esse
- * intervalo", só mudam pelo tipo de constraint que os detectou. Usado como
- * árbitro final sob concorrência real, quando a checagem otimista feita
- * antes do INSERT/UPDATE não pegou o conflito (duas transações correndo ao
- * mesmo tempo).
+ * Postgres SQLSTATEs for exclusion_violation (EXCLUDE constraint) and
+ * unique_violation - both mean "another record already occupies this
+ * interval", they only differ by which type of constraint detected it. Used
+ * as the final arbiter under real concurrency, when the optimistic check
+ * done before the INSERT/UPDATE missed the conflict (two transactions
+ * running at the same time).
  */
 trait DetectsDatabaseConflicts
 {

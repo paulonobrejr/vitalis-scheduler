@@ -9,11 +9,11 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
-// Usado por AppointmentConcurrencyTest para agendar em um processo PHP
-// separado, simulando duas requisições realmente simultâneas do mesmo
-// paciente para o mesmo profissional/horário.
+// Used by AppointmentConcurrencyTest to schedule from a separate PHP
+// process, simulating two genuinely simultaneous requests from the same
+// patient for the same practitioner/time.
 #[Signature('appointments:schedule-cli {patientId} {practitionerId} {scheduledAt}')]
-#[Description('Agenda uma consulta via CLI, usado por testes de concorrência')]
+#[Description('Schedules an appointment via CLI, used by concurrency tests')]
 class ScheduleAppointmentCliCommand extends Command
 {
     public function handle(ScheduleAppointmentAction $action): int

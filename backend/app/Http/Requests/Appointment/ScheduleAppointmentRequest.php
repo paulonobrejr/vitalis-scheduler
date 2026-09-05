@@ -29,7 +29,7 @@ class ScheduleAppointmentRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'scheduled_at.after' => 'A data e hora da consulta precisam estar no futuro.',
+            'scheduled_at.after' => 'The appointment date and time must be in the future.',
         ];
     }
 }

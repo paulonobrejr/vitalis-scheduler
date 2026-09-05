@@ -29,11 +29,12 @@ return new class extends Migration
             $table->index('status');
         });
 
-        // Arbitro final contra condicao de corrida: uma consulta so "trava" o horario do
-        // profissional depois de confirmada (varias "Agendada" concorrentes podem coexistir
-        // no mesmo slot ate a confirmacao). Se duas confirmacoes simultaneas passarem pela
-        // checagem da aplicacao, esta constraint garante que so uma seja persistida - a outra
-        // recebe uma violacao de unicidade, tratada como ScheduleConflictException.
+        // Final arbiter against race conditions: an appointment only "locks" the
+        // practitioner's time slot once confirmed (multiple concurrent "Scheduled"
+        // appointments can coexist in the same slot until confirmation). If two
+        // simultaneous confirmations pass the application-level check, this
+        // constraint guarantees only one is persisted - the other receives a
+        // uniqueness violation, handled as a ScheduleConflictException.
         DB::statement(<<<'SQL'
             CREATE UNIQUE INDEX appointments_practitioner_active_slot_unique
             ON appointments (practitioner_id, scheduled_at)

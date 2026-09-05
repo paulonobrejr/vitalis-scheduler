@@ -4,14 +4,14 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Antecedencia minima para cancelamento
+    | Minimum cancellation notice
     |--------------------------------------------------------------------------
     |
-    | Cancelamentos feitos com menos horas de antecedencia do que este valor
-    | sao marcados como "em cima da hora" (cancellation_initiator continua
-    | igual, mas o sistema registra a distincao para eventual cobranca de
-    | multa futura). 24h e um prazo comum em clinicas para permitir realocar
-    | o horario vago para outro paciente.
+    | Cancellations made with less notice than this value are flagged as
+    | "last minute" (cancellation_initiator stays the same, but the system
+    | records the distinction for a possible future penalty fee). 24h is a
+    | common window in clinics to allow reallocating the freed-up slot to
+    | another patient.
     |
     */
 
@@ -19,7 +19,7 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Duracao padrao da consulta
+    | Default appointment duration
     |--------------------------------------------------------------------------
     */
 

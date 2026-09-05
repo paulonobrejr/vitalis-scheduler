@@ -16,9 +16,9 @@ class PatientController extends Controller
 
         $query = Patient::query()->orderBy('name');
 
-        // Minimizacao de acesso, espelhando AppointmentController::index: o
-        // profissional so enxerga pacientes com quem tem (ou teve) consulta,
-        // nao o cadastro inteiro da clinica.
+        // Access minimization, mirroring AppointmentController::index: a
+        // practitioner only sees patients they have (or had) an appointment
+        // with, not the clinic's entire registry.
         if ($request->user()->isPractitioner()) {
             $query->whereHas(
                 'appointments',

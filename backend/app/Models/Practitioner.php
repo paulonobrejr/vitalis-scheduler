@@ -34,7 +34,7 @@ class Practitioner extends Model
         return $this->hasMany(Appointment::class);
     }
 
-    // Assume que a consulta nao atravessa duas janelas nem a meia-noite.
+    // Assumes the appointment doesn't span two windows or cross midnight.
     public function hasAvailabilityFor(Carbon $start, int $durationMinutes): bool
     {
         $end = $start->copy()->addMinutes($durationMinutes);

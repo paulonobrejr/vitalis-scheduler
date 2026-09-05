@@ -12,10 +12,11 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class PatientResource extends JsonResource
 {
     /**
-     * Minimizacao de dados exigida pela LGPD (art. 5o, II): o CPF completo
-     * so e exposto para a recepcao, que administra o cadastro. Qualquer
-     * outro papel autenticado (ex: profissional) recebe o CPF mascarado -
-     * suficiente para conferencia visual, sem expor o dado por completo.
+     * Data minimization required by LGPD (Brazil's data protection law,
+     * art. 5, II): the full CPF is only exposed to reception, which manages
+     * the registry. Any other authenticated role (e.g. practitioner) gets
+     * the masked CPF - enough for visual verification, without exposing the
+     * full value.
      *
      * @return array<string, mixed>
      */

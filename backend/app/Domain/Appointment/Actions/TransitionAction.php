@@ -8,7 +8,7 @@ use App\Models\Appointment;
 
 abstract class TransitionAction
 {
-    // Deve ser chamado dentro de uma DB::transaction ja aberta pela Action.
+    // Must be called inside a DB::transaction already opened by the Action.
     protected function lockAppointment(int $id): Appointment
     {
         return Appointment::whereKey($id)->lockForUpdate()->firstOrFail();

@@ -26,22 +26,23 @@ class AppointmentController extends Controller
     {
         $this->authorize('viewAny', Appointment::class);
 
-        // rescheduledTo tambem eager-loaded aqui (nao so em show()) - sem
-        // isso, whenLoaded() no AppointmentResource omite rescheduled_to_id
-        // sempre que a consulta remarcada aparece numa listagem, quebrando a
-        // rastreabilidade entre a consulta antiga e a nova.
+        // rescheduledTo is also eager-loaded here (not just in show()) -
+        // without this, whenLoaded() in AppointmentResource omits
+        // rescheduled_to_id whenever the rescheduled appointment shows up in
+        // a listing, breaking traceability between the old and new
+        // appointment.
         $query = Appointment::query()->with(['patient', 'practitioner', 'rescheduledTo']);
 
-        // Minimizacao de acesso: o profissional so enxerga a propria agenda,
-        // nao a de toda a clinica.
+        // Access minimization: a practitioner only sees their own schedule,
+        // not the whole clinic's.
         if ($request->user()->isPractitioner()) {
             $query->where('practitioner_id', $request->user()->practitioner_id);
         }
 
-        // Aceita um ou mais status separados por virgula (ex:
-        // "scheduled,confirmed,in_progress") - o board ativo e o historico
-        // do frontend usam isso para pedir cada um seu proprio recorte de
-        // status numa unica requisicao paginada.
+        // Accepts one or more comma-separated statuses (e.g.
+        // "scheduled,confirmed,in_progress") - the frontend's active board and
+        // history each use this to request their own status slice in a
+        // single paginated request.
         if ($statuses = array_filter(explode(',', (string) $request->query('status')))) {
             $query->whereIn('status', $statuses);
         }
@@ -54,9 +55,9 @@ class AppointmentController extends Controller
             $query->whereDate('scheduled_at', $date);
         }
 
-        // Teto defensivo contra abuso (?per_page=100000) - 100 e generoso o
-        // suficiente para o board de consultas ativas (ver AppointmentsStore
-        // no frontend), que e o unico consumidor que pede uma pagina grande.
+        // Defensive cap against abuse (?per_page=100000) - 100 is generous
+        // enough for the active appointments board (see AppointmentsStore in
+        // the frontend), the only consumer that requests a large page.
         $perPage = min((int) $request->query('per_page', 20), 100);
 
         $appointments = $query->orderBy('scheduled_at')->paginate($perPage)->withQueryString();

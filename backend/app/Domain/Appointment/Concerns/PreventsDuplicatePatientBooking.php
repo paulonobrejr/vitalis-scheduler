@@ -8,19 +8,19 @@ use App\Models\Appointment;
 use Carbon\Carbon;
 
 /**
- * Usado por ScheduleAppointmentAction e RescheduleAppointmentAction - ambos
- * criam uma consulta "Scheduled" nova, e nenhum dos dois deve permitir que o
- * MESMO paciente fique com duas solicitações ativas idênticas (mesmo
- * profissional, horário sobreposto). Checagem otimista, sem lock - o árbitro
- * final sob concorrência real é a exclusion constraint do banco (ver
- * DetectsDatabaseConflicts e a migration
+ * Used by ScheduleAppointmentAction and RescheduleAppointmentAction - both
+ * create a new "Scheduled" appointment, and neither should allow the SAME
+ * patient to end up with two identical active requests (same practitioner,
+ * overlapping time). Optimistic check, no lock - the final arbiter under
+ * real concurrency is the database exclusion constraint (see
+ * DetectsDatabaseConflicts and migration
  * 2026_08_12_000001_add_patient_practitioner_active_slot_exclusion_constraint).
  */
 trait PreventsDuplicatePatientBooking
 {
     /**
-     * Sobreposição de intervalos clássica: [inicio1, fim1) e [inicio2, fim2)
-     * se cruzam se inicio1 < fim2 E inicio2 < fim1.
+     * Classic interval overlap check: [start1, end1) and [start2, end2)
+     * intersect if start1 < end2 AND start2 < end1.
      */
     protected function assertNoDuplicateForPatient(
         int $patientId,

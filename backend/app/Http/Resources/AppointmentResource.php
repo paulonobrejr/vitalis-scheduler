@@ -26,7 +26,7 @@ class AppointmentResource extends JsonResource
             'status' => $this->status->value,
             'status_label' => $this->status->label(),
             'status_description' => $this->status->description(),
-            // Frontend so renderiza os botoes que a API diz serem permitidos.
+            // The frontend only renders the buttons the API says are allowed.
             'available_transitions' => array_map(
                 fn ($s) => ['value' => $s->value, 'label' => $s->label()],
                 $this->status->transitionsTo(),

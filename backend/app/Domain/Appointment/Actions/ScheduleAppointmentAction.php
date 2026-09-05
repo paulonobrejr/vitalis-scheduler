@@ -13,11 +13,12 @@ use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
-// Nao checa conflito de agenda entre pacientes DIFERENTES aqui de proposito -
-// varias "Scheduled" concorrentes de pacientes diferentes podem coexistir; o
-// conflito de profissional e arbitrado so na confirmacao (ConfirmAppointmentAction).
-// O que este Action bloqueia e o MESMO paciente duplicar a solicitacao para o
-// mesmo profissional/horario - ver ExclusionConstraint em
+// Deliberately does not check for schedule conflicts between DIFFERENT
+// patients here - multiple concurrent "Scheduled" appointments from different
+// patients can coexist; the practitioner conflict is only arbitrated at
+// confirmation time (ConfirmAppointmentAction). What this Action blocks is
+// the SAME patient duplicating the request for the same practitioner/time -
+// see the exclusion constraint in
 // 2026_08_12_000001_add_patient_practitioner_active_slot_exclusion_constraint.
 class ScheduleAppointmentAction
 {
@@ -32,11 +33,11 @@ class ScheduleAppointmentAction
     ): Appointment {
         $durationMinutes ??= config('appointments.default_duration_minutes');
 
-        // 3 tentativas: a exclusion constraint via GiST pode fazer duas
-        // transacoes concorrentes se travarem mutuamente ao checar
-        // sobreposicao (SQLSTATE 40P01, "deadlock detected") - o Postgres
-        // aborta uma das duas para destravar, e o Laravel reexecuta a
-        // closure automaticamente (ver mesma logica em ConfirmAppointmentAction).
+        // 3 attempts: the exclusion constraint via GiST can make two
+        // concurrent transactions deadlock each other while checking for
+        // overlap (SQLSTATE 40P01, "deadlock detected") - Postgres aborts one
+        // of them to break the deadlock, and Laravel automatically retries
+        // the closure (see the same logic in ConfirmAppointmentAction).
         return DB::transaction(function () use ($patientId, $practitionerId, $scheduledAt, $durationMinutes) {
             $practitioner = Practitioner::findOrFail($practitionerId);
 
@@ -59,8 +60,8 @@ class ScheduleAppointmentAction
                     throw $e;
                 }
 
-                // Arbitro final para o caso em que a checagem acima nao pegou
-                // o conflito (duas requisicoes praticamente simultaneas).
+                // Final arbiter for the case where the check above missed the
+                // conflict (two nearly simultaneous requests).
                 throw new DuplicatePatientAppointmentException;
             }
         }, 3);

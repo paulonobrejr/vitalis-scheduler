@@ -9,7 +9,7 @@ class DuplicatePatientAppointmentException extends Exception
     public function __construct()
     {
         parent::__construct(
-            'Este paciente já possui uma consulta ativa com este profissional nesse horário.'
+            'This patient already has an active appointment with this practitioner at that time.'
         );
     }
 }

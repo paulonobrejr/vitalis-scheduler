@@ -12,9 +12,9 @@ class PatientPolicy
         return true;
     }
 
-    // Recepcao administra o cadastro e ve qualquer paciente; profissional so
-    // pode ver o registro de um paciente com quem tem (ou teve) consulta -
-    // fecha a lacuna de acesso documentada no ADR 0004.
+    // Reception manages the registry and can see any patient; a practitioner
+    // can only see the record of a patient they have (or had) an appointment
+    // with - closes the access gap documented in ADR 0004.
     public function view(User $user, Patient $patient): bool
     {
         if ($user->isReception()) {

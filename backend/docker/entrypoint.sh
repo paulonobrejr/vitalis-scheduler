@@ -1,24 +1,24 @@
 #!/bin/sh
 set -e
 
-# O volume bind-mount de ./backend sobrescreve o chown feito em build-time no
-# Dockerfile, e comandos rodados como root (ex: docker compose exec app ...)
-# deixam arquivos em storage/bootstrap-cache com dono root — PHP-FPM roda como
-# www-data e passa a falhar ao gravar log/cache. Reforcar a cada start evita
-# que isso volte a mascarar excecoes reais como 500 opaco.
+# The ./backend bind-mount volume overwrites the build-time chown done in
+# the Dockerfile, and commands run as root (e.g. docker compose exec app ...)
+# leave files in storage/bootstrap-cache owned by root — PHP-FPM runs as
+# www-data and starts failing to write logs/cache. Reapplying it on every
+# start prevents that from masking real exceptions as an opaque 500 again.
 chown -R www-data:www-data storage bootstrap/cache
 
-# APP_KEY tambem e usada para criptografar o CPF em repouso (cast `encrypted`
-# em Patient) - sem ela, qualquer leitura/escrita de paciente lanca
-# MissingAppKeyException. Gera uma na primeira subida se o .env ainda nao
-# tiver uma, para o "docker compose up" continuar funcionando sem passo
-# manual extra.
+# APP_KEY is also used to encrypt the CPF at rest (`encrypted` cast on
+# Patient) - without it, any patient read/write throws
+# MissingAppKeyException. Generates one on first startup if .env doesn't
+# have one yet, so "docker compose up" keeps working with no extra manual
+# step.
 if ! grep -q '^APP_KEY=.\+' .env 2>/dev/null; then
     php artisan key:generate --force
 fi
 
 until php artisan db:show > /dev/null 2>&1; do
-    echo "Aguardando o banco de dados ficar disponivel..."
+    echo "Waiting for the database to become available..."
     sleep 2
 done
 

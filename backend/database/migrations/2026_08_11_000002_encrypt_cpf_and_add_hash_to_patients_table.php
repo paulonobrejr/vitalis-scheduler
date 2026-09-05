@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Criptografa o CPF em repouso e introduz cpf_hash como indice cego para
- * lookup/unicidade. Ver docs/adr/0006-criptografia-de-cpf-em-repouso.md.
+ * Encrypts the CPF at rest and introduces cpf_hash as a blind index for
+ * lookup/uniqueness. See docs/adr/0006-cpf-encryption-at-rest.md.
  */
 return new class extends Migration
 {
@@ -19,21 +19,21 @@ return new class extends Migration
             $table->string('cpf_hash', 64)->nullable()->after('cpf');
         });
 
-        // Ciphertext e sensivelmente maior que os 11 caracteres do CPF em
-        // texto simples - a coluna precisa alargar antes do backfill.
+        // Ciphertext is noticeably larger than the CPF's 11 plain-text
+        // characters - the column needs to widen before the backfill.
         DB::statement('ALTER TABLE patients ALTER COLUMN cpf TYPE TEXT');
 
-        // patients_cpf_unique e uma table constraint (nao um indice solto) -
-        // o Postgres exige DROP CONSTRAINT, DROP INDEX falha com "dependent
-        // objects still exist".
+        // patients_cpf_unique is a table constraint (not a standalone index)
+        // - Postgres requires DROP CONSTRAINT, DROP INDEX fails with
+        // "dependent objects still exist".
         Schema::table('patients', function (Blueprint $table) {
             $table->dropUnique('patients_cpf_unique');
         });
 
-        // Le e grava via DB::table (bypassa o Eloquent de proposito): o
-        // model Patient ja declara o cast `encrypted` em cpf, entao
-        // hidratar via Patient::find() aqui tentaria decriptar um valor
-        // que ainda esta em texto simples nesta linha de codigo.
+        // Reads and writes via DB::table (bypasses Eloquent on purpose): the
+        // Patient model already declares the `encrypted` cast on cpf, so
+        // hydrating via Patient::find() here would try to decrypt a value
+        // that's still plain text at this point in the code.
         DB::table('patients')->orderBy('id')->select('id', 'cpf')->chunkById(200, function ($patients) {
             foreach ($patients as $patient) {
                 DB::table('patients')->where('id', $patient->id)->update([

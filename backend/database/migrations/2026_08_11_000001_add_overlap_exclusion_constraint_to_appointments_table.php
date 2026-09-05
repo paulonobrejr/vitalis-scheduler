@@ -4,10 +4,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Substitui o unique index parcial (que so pegava scheduled_at exatamente
- * igual) por uma exclusion constraint do Postgres que compara o range de
- * tempo real de cada consulta - cobre sobreposicao parcial entre consultas
- * de duracoes diferentes. Ver docs/adr/0005-exclusion-constraint-sobreposicao-de-horarios.md.
+ * Replaces the partial unique index (which only caught an exactly equal
+ * scheduled_at) with a Postgres exclusion constraint that compares each
+ * appointment's actual time range - covers partial overlap between
+ * appointments of different durations. See
+ * docs/adr/0005-exclusion-constraint-time-overlap.md.
  */
 return new class extends Migration
 {
@@ -17,8 +18,8 @@ return new class extends Migration
 
         DB::statement('DROP INDEX IF EXISTS appointments_practitioner_active_slot_unique');
 
-        // Intervalo semiaberto ([)) para que consultas consecutivas (ex:
-        // 10:00-10:30 e 10:30-11:00) nao sejam consideradas sobrepostas.
+        // Half-open interval ([)) so consecutive appointments (e.g.
+        // 10:00-10:30 and 10:30-11:00) aren't considered overlapping.
         DB::statement(<<<'SQL'
             ALTER TABLE appointments
             ADD CONSTRAINT appointments_practitioner_active_slot_excl
