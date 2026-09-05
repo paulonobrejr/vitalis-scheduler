@@ -44,10 +44,10 @@ async function handleCreatePatient(payload: {
   isSaving.value = true
   try {
     await directory.createPatient(payload)
-    showToast('Paciente cadastrado com sucesso.', 'success')
+    showToast('Patient registered successfully.', 'success')
     patientFormKey.value++
   } catch (err) {
-    showToast(extractErrorMessage(err, 'Não foi possível cadastrar o paciente.'), 'error')
+    showToast(extractErrorMessage(err, 'Could not register the patient.'), 'error')
   } finally {
     isSaving.value = false
   }
@@ -57,10 +57,10 @@ async function handleCreatePractitioner(payload: { name: string; specialty: stri
   isSaving.value = true
   try {
     await directory.createPractitioner(payload)
-    showToast('Profissional cadastrado com sucesso.', 'success')
+    showToast('Practitioner registered successfully.', 'success')
     practitionerFormKey.value++
   } catch (err) {
-    showToast(extractErrorMessage(err, 'Não foi possível cadastrar o profissional.'), 'error')
+    showToast(extractErrorMessage(err, 'Could not register the practitioner.'), 'error')
   } finally {
     isSaving.value = false
   }
@@ -70,7 +70,7 @@ async function loadMorePatients() {
   try {
     await directory.loadMorePatients()
   } catch {
-    showToast('Não foi possível carregar mais pacientes.', 'error')
+    showToast('Could not load more patients.', 'error')
   }
 }
 </script>
@@ -79,31 +79,31 @@ async function loadMorePatients() {
   <div class="page">
     <header class="topbar">
       <div>
-        <h1>Cadastros</h1>
-        <p class="user-info">Pacientes e profissionais</p>
+        <h1>Directory</h1>
+        <p class="user-info">Patients and practitioners</p>
       </div>
       <div class="topbar-actions">
-        <button class="btn-secondary" @click="router.push({ name: 'board' })">Voltar à agenda</button>
+        <button class="btn-secondary" @click="router.push({ name: 'board' })">Back to schedule</button>
       </div>
     </header>
 
     <nav class="tabs">
-      <button :class="{ active: activeTab === 'patients' }" @click="activeTab = 'patients'">Pacientes</button>
+      <button :class="{ active: activeTab === 'patients' }" @click="activeTab = 'patients'">Patients</button>
       <button :class="{ active: activeTab === 'practitioners' }" @click="activeTab = 'practitioners'">
-        Profissionais
+        Practitioners
       </button>
     </nav>
 
     <main class="content">
       <div v-if="activeTab === 'patients'" class="directory-grid">
         <section class="panel">
-          <h2>Novo paciente</h2>
+          <h2>New patient</h2>
           <PatientForm :key="patientFormKey" :disabled="isSaving" @submit="handleCreatePatient" />
         </section>
 
         <section class="panel">
-          <h2>Pacientes cadastrados</h2>
-          <p v-if="!directory.patients.length" class="empty-state">Nenhum paciente cadastrado ainda.</p>
+          <h2>Registered patients</h2>
+          <p v-if="!directory.patients.length" class="empty-state">No patients registered yet.</p>
           <ul class="entity-list">
             <li v-for="patient in directory.patients" :key="patient.id">
               <strong>{{ patient.name }}</strong>
@@ -116,20 +116,20 @@ async function loadMorePatients() {
             :disabled="directory.isLoadingPatients"
             @click="loadMorePatients"
           >
-            {{ directory.isLoadingPatients ? 'Carregando…' : 'Carregar mais' }}
+            {{ directory.isLoadingPatients ? 'Loading…' : 'Load more' }}
           </button>
         </section>
       </div>
 
       <div v-else class="directory-grid">
         <section class="panel">
-          <h2>Novo profissional</h2>
+          <h2>New practitioner</h2>
           <PractitionerForm :key="practitionerFormKey" :disabled="isSaving" @submit="handleCreatePractitioner" />
         </section>
 
         <section class="panel">
-          <h2>Profissionais cadastrados</h2>
-          <p v-if="!directory.practitioners.length" class="empty-state">Nenhum profissional cadastrado ainda.</p>
+          <h2>Registered practitioners</h2>
+          <p v-if="!directory.practitioners.length" class="empty-state">No practitioners registered yet.</p>
           <ul class="entity-list">
             <li v-for="practitioner in directory.practitioners" :key="practitioner.id">
               <strong>{{ practitioner.name }}</strong>

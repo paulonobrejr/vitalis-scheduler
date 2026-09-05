@@ -1,10 +1,10 @@
-// Mascara o CPF para apresentacao em tela, no mesmo formato que a API ja usa
-// para papeis sem acesso ao valor completo (ver PatientResource::maskedCpf
-// no backend). Mesmo quando a API envia o CPF completo (recepcao), a lista
-// de cadastro nao precisa exibi-lo por extenso na tela - reduz exposicao por
-// "shoulder surfing"/compartilhamento de tela sem tirar da recepcao o acesso
-// ao dado (que continua chegando completo do backend, se algum fluxo futuro
-// precisar dele).
+// Masks the CPF for on-screen display, in the same format the API already
+// uses for roles without access to the full value (see
+// PatientResource::maskedCpf in the backend). Even when the API sends the
+// full CPF (reception), the directory list doesn't need to display it in
+// full on screen - reduces exposure to shoulder surfing/screen sharing
+// without taking access to the data away from reception (which still
+// arrives in full from the backend, should some future flow need it).
 export function maskCpf(cpf: string): string {
   const digits = cpf.replace(/\D/g, '')
   const lastTwo = digits.slice(-2).padStart(2, '*')

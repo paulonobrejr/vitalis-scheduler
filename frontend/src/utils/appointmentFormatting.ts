@@ -1,5 +1,5 @@
 export function formatAppointmentDateTime(iso: string): string {
-  return new Date(iso).toLocaleString('pt-BR', {
+  return new Date(iso).toLocaleString('en-GB', {
     weekday: 'short',
     day: '2-digit',
     month: '2-digit',
@@ -9,12 +9,12 @@ export function formatAppointmentDateTime(iso: string): string {
 }
 
 export function formatAppointmentTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+  return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 }
 
 export function formatAppointmentDayLabel(iso: string): string {
   const date = new Date(iso)
-  const label = date.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })
+  const label = date.toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'long' })
   return label.charAt(0).toUpperCase() + label.slice(1)
 }
 
@@ -26,14 +26,14 @@ export function appointmentDayKey(iso: string): string {
   return `${year}-${month}-${day}`
 }
 
-// Rastreabilidade entre a consulta antiga e a nova ao remarcar: mostra o elo
-// em qualquer uma das pontas, já que cada consulta só carrega um dos dois ids
-// (a antiga aponta para a frente, a nova aponta para tras).
+// Traceability between the old and new appointment when rescheduling: shows
+// the link from either end, since each appointment only carries one of the
+// two ids (the old one points forward, the new one points back).
 export function rescheduleLinkLabel(appointment: {
   rescheduled_to_id: number | null
   rescheduled_from_id: number | null
 }): string | null {
-  if (appointment.rescheduled_to_id) return `Remarcada → nova consulta #${appointment.rescheduled_to_id}`
-  if (appointment.rescheduled_from_id) return `Remarcada a partir da consulta #${appointment.rescheduled_from_id}`
+  if (appointment.rescheduled_to_id) return `Rescheduled → new appointment #${appointment.rescheduled_to_id}`
+  if (appointment.rescheduled_from_id) return `Rescheduled from appointment #${appointment.rescheduled_from_id}`
   return null
 }

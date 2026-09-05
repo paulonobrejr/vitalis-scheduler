@@ -43,10 +43,10 @@ const patientInitials = computed(() => {
     </div>
 
     <p v-if="appointment.status === 'cancelled'" class="meta">
-      Cancelada {{ appointment.cancellation_initiator === 'patient' ? 'pelo paciente' : 'pela clínica' }}
-      <strong v-if="appointment.is_late_cancellation" class="late-tag">· em cima da hora</strong>
+      Cancelled {{ appointment.cancellation_initiator === 'patient' ? 'by the patient' : 'by the clinic' }}
+      <strong v-if="appointment.is_late_cancellation" class="late-tag">· last minute</strong>
       <br />
-      <span v-if="appointment.cancellation_reason">Motivo: {{ appointment.cancellation_reason }}</span>
+      <span v-if="appointment.cancellation_reason">Reason: {{ appointment.cancellation_reason }}</span>
     </p>
 
     <p v-if="rescheduleLinkLabel(appointment)" class="meta">{{ rescheduleLinkLabel(appointment) }}</p>
@@ -89,10 +89,10 @@ const patientInitials = computed(() => {
 }
 
 /*
- * O SortableJS (modo forceFallback) clona o card e move o clone via
- * transform a cada movimento do mouse. Sem isso, a transition acima
- * suaviza cada atualização de posição em 150ms, fazendo o card "atrasar"
- * em relação ao cursor e parecer pesado/lento para arrastar entre colunas.
+ * SortableJS (forceFallback mode) clones the card and moves the clone via
+ * transform on every mouse movement. Without this, the transition above
+ * smooths each position update over 150ms, making the card "lag" behind
+ * the cursor and feel heavy/slow to drag between columns.
  */
 .card.sortable-fallback,
 .card.sortable-drag,

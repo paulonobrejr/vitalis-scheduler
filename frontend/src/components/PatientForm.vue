@@ -19,7 +19,7 @@ function submit() {
   const digits = cpf.value.replace(/\D/g, '')
 
   if (!name.value || digits.length !== 11 || !phone.value || !email.value || !birthDate.value) {
-    error.value = 'Preencha todos os campos. O CPF deve ter 11 dígitos.'
+    error.value = 'Fill in all fields. The CPF must have 11 digits.'
     return
   }
 
@@ -36,7 +36,7 @@ function submit() {
 <template>
   <form class="form" @submit.prevent="submit">
     <label class="field">
-      Nome
+      Name
       <input v-model="name" type="text" :disabled="disabled" />
     </label>
 
@@ -46,24 +46,24 @@ function submit() {
     </label>
 
     <label class="field">
-      Telefone
+      Phone
       <input v-model="phone" type="text" placeholder="(00) 00000-0000" :disabled="disabled" />
     </label>
 
     <label class="field">
-      E-mail
+      Email
       <input v-model="email" type="email" :disabled="disabled" />
     </label>
 
     <label class="field">
-      Data de nascimento
+      Date of birth
       <input v-model="birthDate" type="date" :disabled="disabled" />
     </label>
 
     <p v-if="error" class="error">{{ error }}</p>
 
     <button class="btn-primary" type="submit" :disabled="disabled">
-      {{ disabled ? 'Salvando…' : '+ Cadastrar paciente' }}
+      {{ disabled ? 'Saving…' : '+ Register patient' }}
     </button>
   </form>
 </template>

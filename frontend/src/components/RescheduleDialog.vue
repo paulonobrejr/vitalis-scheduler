@@ -26,9 +26,9 @@ onMounted(() => {
   directory.ensureLoaded()
 })
 
-// O agendamento embutido nao carrega as disponibilidades do profissional
-// (AppointmentController nao faz eager load disso) - busca no directory,
-// que ja carrega practitioner.availabilities por completo.
+// The embedded appointment doesn't carry the practitioner's availabilities
+// (AppointmentController doesn't eager load that) - looks it up in the
+// directory, which already loads practitioner.availabilities in full.
 const practitionerAvailabilities = computed(
   () => directory.practitioners.find((p) => p.id === props.appointment.practitioner.id)?.availabilities ?? [],
 )
@@ -40,11 +40,11 @@ function handleAvailabilityChange(payload: { scheduledAt: string; valid: boolean
 
 function submit() {
   if (!newScheduledAt.value) {
-    error.value = 'Escolha a nova data e horário.'
+    error.value = 'Choose the new date and time.'
     return
   }
   if (!isTimeValid.value) {
-    error.value = 'Escolha um horário dentro da disponibilidade do profissional.'
+    error.value = 'Choose a time within the practitioner\'s availability.'
     return
   }
   emit('confirm', newScheduledAt.value)
@@ -62,12 +62,12 @@ function submit() {
       tabindex="-1"
     >
       <span class="dialog-icon" aria-hidden="true">↻</span>
-      <h3 id="reschedule-dialog-title">Remarcar consulta</h3>
+      <h3 id="reschedule-dialog-title">Reschedule appointment</h3>
       <p class="subtitle">
-        {{ props.appointment.patient.name }} com {{ props.appointment.practitioner.name }}
+        {{ props.appointment.patient.name }} with {{ props.appointment.practitioner.name }}
       </p>
       <p class="hint">
-        A consulta atual será preservada no histórico e vinculada à nova consulta criada.
+        The current appointment will be preserved in the history and linked to the newly created one.
       </p>
 
       <PractitionerAvailabilityPicker :availabilities="practitionerAvailabilities" @change="handleAvailabilityChange" />
@@ -75,8 +75,8 @@ function submit() {
       <p v-if="error" class="error">{{ error }}</p>
 
       <footer class="dialog-actions">
-        <button class="btn btn-secondary" @click="emit('close')">Voltar</button>
-        <button class="btn btn-primary" @click="submit">Remarcar</button>
+        <button class="btn btn-secondary" @click="emit('close')">Back</button>
+        <button class="btn btn-primary" @click="submit">Reschedule</button>
       </footer>
     </div>
   </div>

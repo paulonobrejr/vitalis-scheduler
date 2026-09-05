@@ -30,11 +30,11 @@ export const useAppointmentsStore = defineStore('appointments', () => {
   const historyMeta = ref<PaginationMeta | null>(null)
   const isLoadingHistory = ref(false)
 
-  // O board de consultas ativas busca tudo de uma vez, sem paginacao real:
-  // o conjunto e limitado pelo dominio (consultas atualmente abertas de uma
-  // clinica nunca chegam perto de uma centena). O per_page alto aqui e so um
-  // teto de seguranca, nao paginacao de fato - quem cresce sem limite e o
-  // historico, tratado por fetchHistory/loadMoreHistory abaixo.
+  // The active appointments board fetches everything at once, without real
+  // pagination: the set is bounded by the domain (a clinic's currently open
+  // appointments never come close to a hundred). The high per_page here is
+  // just a safety cap, not actual pagination - what grows without bound is
+  // the history, handled by fetchHistory/loadMoreHistory below.
   async function fetchActive() {
     isLoading.value = true
     try {
@@ -66,9 +66,9 @@ export const useAppointmentsStore = defineStore('appointments', () => {
     await fetchHistory(historyMeta.value.current_page + 1)
   }
 
-  // Roteia a consulta atualizada entre as duas listas conforme o status
-  // resultante - necessario porque agora vem de duas buscas paginadas
-  // independentes, em vez de um unico array filtrado por computeds.
+  // Routes the updated appointment between the two lists according to the
+  // resulting status - necessary because it now comes from two independent
+  // paginated fetches, instead of a single array filtered by computeds.
   function upsert(updated: Appointment) {
     if (isActive(updated)) {
       appointments.value = upsertInto(appointments.value, updated)
@@ -124,10 +124,11 @@ export const useAppointmentsStore = defineStore('appointments', () => {
     const response = await api.post<Appointment>(`/appointments/${id}/reschedule`, {
       scheduled_at: scheduledAt,
     })
-    // A API so devolve a consulta NOVA no corpo da resposta (a original vira
-    // "Remarcada" no banco) - busca a original de novo para que ela saia da
-    // lista ativa e entre no historico com o status correto, em vez de ficar
-    // presa numa coluna errada ate o proximo fetchActive().
+    // The API only returns the NEW appointment in the response body (the
+    // original becomes "Rescheduled" in the database) - fetch the original
+    // again so it leaves the active list and enters the history with the
+    // correct status, instead of staying stuck in the wrong column until the
+    // next fetchActive().
     upsert(response.data)
     await fetchDetail(id)
     return response.data

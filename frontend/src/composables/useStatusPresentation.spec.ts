@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { useStatusPresentation } from './useStatusPresentation'
 
 describe('useStatusPresentation', () => {
-  it('retorna cor e ícone distintos para cada status conhecido', () => {
+  it('returns distinct color and icon for each known status', () => {
     const { colorFor, iconFor } = useStatusPresentation()
 
     expect(colorFor('cancelled')).toBe('var(--status-cancelled)')
@@ -10,12 +10,12 @@ describe('useStatusPresentation', () => {
     expect(iconFor('cancelled')).not.toBe(iconFor('no_show'))
   })
 
-  it('cai num valor padrão para um status desconhecido', () => {
+  it('falls back to a default value for an unknown status', () => {
     const { colorFor, iconFor } = useStatusPresentation()
 
-    // @ts-expect-error status fora do enum, testando o fallback defensivo
+    // @ts-expect-error status outside the enum, testing the defensive fallback
     expect(colorFor('unknown')).toBe('var(--text-muted)')
-    // @ts-expect-error status fora do enum, testando o fallback defensivo
+    // @ts-expect-error status outside the enum, testing the defensive fallback
     expect(iconFor('unknown')).toBe('•')
   })
 })

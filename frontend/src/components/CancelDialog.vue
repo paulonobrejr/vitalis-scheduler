@@ -20,7 +20,7 @@ const error = ref('')
 
 function submit() {
   if (reason.value.trim().length < 3) {
-    error.value = 'Descreva o motivo do cancelamento (mínimo 3 caracteres).'
+    error.value = 'Describe the cancellation reason (minimum 3 characters).'
     return
   }
   emit('confirm', initiator.value, reason.value.trim())
@@ -38,29 +38,29 @@ function submit() {
       tabindex="-1"
     >
       <span class="dialog-icon" aria-hidden="true">✕</span>
-      <h3 id="cancel-dialog-title">Cancelar consulta</h3>
+      <h3 id="cancel-dialog-title">Cancel appointment</h3>
       <p class="subtitle">
-        {{ props.appointment.patient.name }} com {{ props.appointment.practitioner.name }}
+        {{ props.appointment.patient.name }} with {{ props.appointment.practitioner.name }}
       </p>
 
       <label class="field">
-        Quem está cancelando?
+        Who is cancelling?
         <select v-model="initiator">
-          <option value="patient">Paciente</option>
-          <option value="clinic">Clínica</option>
+          <option value="patient">Patient</option>
+          <option value="clinic">Clinic</option>
         </select>
       </label>
 
       <label class="field">
-        Motivo
-        <textarea v-model="reason" rows="3" placeholder="Explique o motivo do cancelamento" />
+        Reason
+        <textarea v-model="reason" rows="3" placeholder="Explain the cancellation reason" />
       </label>
 
       <p v-if="error" class="error">{{ error }}</p>
 
       <footer class="dialog-actions">
-        <button class="btn btn-secondary" @click="emit('close')">Voltar</button>
-        <button class="btn btn-danger" @click="submit">Confirmar cancelamento</button>
+        <button class="btn btn-secondary" @click="emit('close')">Back</button>
+        <button class="btn btn-danger" @click="submit">Confirm cancellation</button>
       </footer>
     </div>
   </div>

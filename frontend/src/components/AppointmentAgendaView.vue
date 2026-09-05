@@ -20,11 +20,11 @@ const emit = defineEmits<{
 
 const { colorFor } = useStatusPresentation()
 
-// Janela de atendimento cadastrada para os profissionais é 08h-18h (ver
-// Practitioner::hasAvailabilityFor() no backend), mas isso é hora local da
-// clínica — o navegador pode exibir em outro fuso. Por isso a régua nunca é
-// menor que 08h-17h, mas se estende para cobrir qualquer horário fora dessa
-// janela em vez de simplesmente esconder a consulta.
+// The registered practitioner availability window is 8am-6pm (see
+// Practitioner::hasAvailabilityFor() in the backend), but that's the
+// clinic's local time — the browser may display a different timezone. That's
+// why the ruler is never narrower than 8am-5pm, but extends to cover any
+// time outside that window instead of simply hiding the appointment.
 function hourRange(appointments: Appointment[]) {
   const hours = appointments.map((a) => new Date(a.scheduled_at).getHours())
   const min = Math.min(8, ...hours)
@@ -58,7 +58,7 @@ const days = computed(() => {
 
 <template>
   <div class="agenda">
-    <p v-if="!days.length" class="empty-state">Nenhuma consulta ativa.</p>
+    <p v-if="!days.length" class="empty-state">No active appointments.</p>
     <section v-for="day in days" :key="day.key" class="agenda-day">
       <h3 class="agenda-day-title">{{ day.label }}</h3>
       <div class="agenda-timeline">

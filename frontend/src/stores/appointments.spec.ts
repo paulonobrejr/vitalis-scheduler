@@ -14,13 +14,13 @@ vi.mock('../services/api', () => ({
 function makeAppointment(overrides: Partial<Appointment> = {}): Appointment {
   return {
     id: 1,
-    patient: { id: 1, name: 'Paciente' },
-    practitioner: { id: 1, name: 'Profissional', specialty: 'Clínico' },
+    patient: { id: 1, name: 'Patient' },
+    practitioner: { id: 1, name: 'Practitioner', specialty: 'General Practice' },
     scheduled_at: '2026-08-05T10:00:00Z',
     ends_at: '2026-08-05T10:30:00Z',
     duration_minutes: 30,
     status: 'scheduled',
-    status_label: 'Agendada',
+    status_label: 'Scheduled',
     status_description: '',
     available_transitions: [],
     is_final: false,
@@ -42,7 +42,7 @@ describe('useAppointmentsStore', () => {
     vi.mocked(api.post).mockReset()
   })
 
-  it('substitui a consulta na lista ao confirmar, em vez de duplicá-la', async () => {
+  it('replaces the appointment in the list when confirming, instead of duplicating it', async () => {
     const store = useAppointmentsStore()
     store.appointments = [makeAppointment({ id: 1, status: 'scheduled' })]
 
@@ -56,7 +56,7 @@ describe('useAppointmentsStore', () => {
     expect(store.appointments[0].status).toBe('confirmed')
   })
 
-  it('adiciona a consulta agendada à lista quando ela ainda não existe', async () => {
+  it('adds the scheduled appointment to the list when it does not yet exist', async () => {
     const store = useAppointmentsStore()
     expect(store.appointments).toHaveLength(0)
 

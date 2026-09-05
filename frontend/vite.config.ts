@@ -7,9 +7,9 @@ export default defineConfig({
   server: {
     host: true,
     watch: {
-      // Bind mounts do Docker Desktop no Windows nao propagam eventos
-      // inotify de forma confiavel - sem polling, o Vite nao percebe
-      // arquivos alterados no host.
+      // Docker Desktop bind mounts on Windows don't reliably propagate
+      // inotify events - without polling, Vite doesn't notice files changed
+      // on the host.
       usePolling: true,
       interval: 300,
     },

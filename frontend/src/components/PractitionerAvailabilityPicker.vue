@@ -50,11 +50,11 @@ watch([date, time, () => props.availabilities], () => {
 <template>
   <div class="availability-picker">
     <p class="availability-heading">
-      Disponibilidade <template v-if="practitionerName">de {{ practitionerName }}</template>
+      Availability <template v-if="practitionerName">for {{ practitionerName }}</template>
     </p>
 
     <p v-if="availabilities.length === 0" class="availability-hint">
-      Nenhum horário de atendimento cadastrado para este profissional.
+      No availability window registered for this practitioner.
     </p>
     <div v-else class="availability-strip">
       <div
@@ -73,20 +73,20 @@ watch([date, time, () => props.availabilities], () => {
 
     <div class="picker-fields">
       <label class="field">
-        Data
+        Date
         <input v-model="date" type="date" />
       </label>
       <label class="field">
-        Horário
+        Time
         <input v-model="time" type="time" :disabled="hasNoAvailabilityToday" :min="timeMin" :max="timeMax" />
       </label>
     </div>
 
     <p v-if="hasNoAvailabilityToday" class="availability-hint is-warning">
-      Este profissional não atende nesse dia da semana.
+      This practitioner does not see patients on this day of the week.
     </p>
     <p v-else-if="isOutOfWindowGap" class="availability-hint is-warning">
-      Escolha um horário dentro de: {{ windowsToday.map(formatWindow).join(', ') }}.
+      Choose a time within: {{ windowsToday.map(formatWindow).join(', ') }}.
     </p>
   </div>
 </template>

@@ -6,7 +6,7 @@ import { useAuthStore } from '../stores/auth'
 const auth = useAuthStore()
 const router = useRouter()
 
-const email = ref('recepcao@vitalis.example')
+const email = ref('reception@vitalis.example')
 const password = ref('password')
 const error = ref('')
 const isSubmitting = ref(false)
@@ -18,7 +18,7 @@ async function submit() {
     await auth.login(email.value, password.value)
     router.push({ name: 'board' })
   } catch {
-    error.value = 'E-mail ou senha inválidos. Verifique os dados e tente novamente.'
+    error.value = 'Invalid email or password. Check your details and try again.'
   } finally {
     isSubmitting.value = false
   }
@@ -50,30 +50,30 @@ async function submit() {
         <span class="brand-name">Vitalis</span>
       </div>
 
-      <h1>Bem-vindo de volta</h1>
-      <p class="subtitle">Entre para gerenciar a agenda de consultas</p>
+      <h1>Welcome back</h1>
+      <p class="subtitle">Sign in to manage the appointment schedule</p>
 
       <label class="field">
-        E-mail
+        Email
         <input v-model="email" type="email" required autocomplete="username" />
       </label>
 
       <label class="field">
-        Senha
+        Password
         <input v-model="password" type="password" required autocomplete="current-password" />
       </label>
 
       <p v-if="error" class="error">{{ error }}</p>
 
       <button class="btn btn-primary submit-btn" type="submit" :disabled="isSubmitting">
-        {{ isSubmitting ? 'Entrando…' : 'Entrar' }}
+        {{ isSubmitting ? 'Signing in…' : 'Sign in' }}
       </button>
 
       <div class="demo-hint">
-        <strong>Contas de demonstração</strong>
-        <span>recepcao@vitalis.example</span>
-        <span>profissional@vitalis.example</span>
-        <span class="demo-password">senha: password</span>
+        <strong>Demo accounts</strong>
+        <span>reception@vitalis.example</span>
+        <span>practitioner@vitalis.example</span>
+        <span class="demo-password">password: password</span>
       </div>
     </form>
   </div>

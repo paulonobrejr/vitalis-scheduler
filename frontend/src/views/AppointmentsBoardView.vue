@@ -38,10 +38,10 @@ const kpis = computed(() => {
   const attendanceRate = attendanceBase === 0 ? null : Math.round((completed / attendanceBase) * 100)
 
   return [
-    { label: 'Consultas ativas', value: String(active) },
-    { label: 'Confirmadas', value: String(confirmed) },
-    { label: 'Em atendimento', value: String(inProgress) },
-    { label: 'Taxa de comparecimento', value: attendanceRate === null ? '—' : `${attendanceRate}%` },
+    { label: 'Active appointments', value: String(active) },
+    { label: 'Confirmed', value: String(confirmed) },
+    { label: 'In progress', value: String(inProgress) },
+    { label: 'Attendance rate', value: attendanceRate === null ? '—' : `${attendanceRate}%` },
   ]
 })
 
@@ -53,7 +53,7 @@ async function refresh() {
   try {
     await store.fetchActive()
   } catch {
-    showToast('Não foi possível carregar as consultas. Tente novamente em instantes.', 'error')
+    showToast('Could not load appointments. Please try again shortly.', 'error')
   }
 }
 
@@ -72,7 +72,7 @@ async function openHistoryTab() {
   try {
     await store.fetchHistory(1)
   } catch {
-    showToast('Não foi possível carregar o histórico. Tente novamente em instantes.', 'error')
+    showToast('Could not load history. Please try again shortly.', 'error')
   }
 }
 
@@ -80,7 +80,7 @@ async function loadMoreHistory() {
   try {
     await store.loadMoreHistory()
   } catch {
-    showToast('Não foi possível carregar mais consultas. Tente novamente em instantes.', 'error')
+    showToast('Could not load more appointments. Please try again shortly.', 'error')
   }
 }
 
@@ -117,12 +117,12 @@ async function handleTransition(appointment: Appointment, status: AppointmentSta
     else if (status === 'in_progress') await store.start(appointment.id)
     else if (status === 'completed') await store.complete(appointment.id)
     else if (status === 'no_show') await store.markNoShow(appointment.id)
-    showToast('Consulta atualizada com sucesso.', 'success')
+    showToast('Appointment updated successfully.', 'success')
   } catch (err) {
-    showToast(extractErrorMessage(err, 'Não foi possível concluir esta ação.'), 'error')
-    // A falha pode significar que o card estava desatualizado (outra aba ou
-    // sessão já mudou o status) - busca a consulta de novo para corrigir a
-    // tela, em vez de deixar o card preso num status que não é mais real.
+    showToast(extractErrorMessage(err, 'Could not complete this action.'), 'error')
+    // The failure may mean the card was stale (another tab or session already
+    // changed the status) - fetch the appointment again to fix the screen,
+    // instead of leaving the card stuck on a status that's no longer real.
     await store.fetchDetail(appointment.id).catch(() => {})
   }
 }
@@ -131,10 +131,10 @@ async function confirmCancel(initiator: 'patient' | 'clinic', reason: string) {
   if (!cancelTarget.value) return
   try {
     await store.cancel(cancelTarget.value.id, initiator, reason)
-    showToast('Consulta cancelada.', 'success')
+    showToast('Appointment cancelled.', 'success')
     cancelTarget.value = null
   } catch (err) {
-    showToast(extractErrorMessage(err, 'Não foi possível cancelar esta consulta.'), 'error')
+    showToast(extractErrorMessage(err, 'Could not cancel this appointment.'), 'error')
   }
 }
 
@@ -142,20 +142,20 @@ async function confirmReschedule(scheduledAt: string) {
   if (!rescheduleTarget.value) return
   try {
     await store.reschedule(rescheduleTarget.value.id, scheduledAt)
-    showToast('Consulta remarcada com sucesso.', 'success')
+    showToast('Appointment rescheduled successfully.', 'success')
     rescheduleTarget.value = null
   } catch (err) {
-    showToast(extractErrorMessage(err, 'Não foi possível remarcar esta consulta.'), 'error')
+    showToast(extractErrorMessage(err, 'Could not reschedule this appointment.'), 'error')
   }
 }
 
 async function confirmSchedule(payload: { patient_id: number; practitioner_id: number; scheduled_at: string }) {
   try {
     await store.schedule(payload)
-    showToast('Consulta agendada com sucesso.', 'success')
+    showToast('Appointment scheduled successfully.', 'success')
     showScheduleDialog.value = false
   } catch (err) {
-    showToast(extractErrorMessage(err, 'Não foi possível agendar esta consulta.'), 'error')
+    showToast(extractErrorMessage(err, 'Could not schedule this appointment.'), 'error')
   }
 }
 
@@ -190,18 +190,18 @@ function logout() {
           <div>
             <h1>Vitalis Scheduler</h1>
             <p class="user-info">
-              {{ auth.user?.name }} · {{ auth.isReception ? 'Recepção' : 'Profissional' }}
+              {{ auth.user?.name }} · {{ auth.isReception ? 'Reception' : 'Practitioner' }}
             </p>
           </div>
         </div>
         <div class="topbar-actions">
           <button v-if="auth.isReception" class="btn btn-outline-inverse" @click="router.push({ name: 'directory' })">
-            Cadastros
+            Directory
           </button>
           <button v-if="auth.isReception" class="btn btn-dark" @click="showScheduleDialog = true">
-            + Agendar consulta
+            + Schedule appointment
           </button>
-          <button class="btn btn-outline-inverse" @click="logout">Sair</button>
+          <button class="btn btn-outline-inverse" @click="logout">Sign out</button>
         </div>
       </div>
     </header>
@@ -216,19 +216,19 @@ function logout() {
 
       <div class="tabs-row">
         <nav class="tabs">
-          <button :class="{ active: activeTab === 'active' }" @click="activeTab = 'active'">Ativas</button>
-          <button :class="{ active: activeTab === 'history' }" @click="openHistoryTab">Histórico</button>
+          <button :class="{ active: activeTab === 'active' }" @click="activeTab = 'active'">Active</button>
+          <button :class="{ active: activeTab === 'history' }" @click="openHistoryTab">History</button>
         </nav>
 
         <nav v-if="activeTab === 'active'" class="tabs view-switcher">
-          <button :class="{ active: viewMode === 'list' }" @click="viewMode = 'list'">Lista</button>
+          <button :class="{ active: viewMode === 'list' }" @click="viewMode = 'list'">List</button>
           <button :class="{ active: viewMode === 'agenda' }" @click="viewMode = 'agenda'">Agenda</button>
           <button :class="{ active: viewMode === 'kanban' }" @click="viewMode = 'kanban'">Kanban</button>
         </nav>
       </div>
 
       <main class="content">
-        <div v-if="store.isLoading" class="empty-state">Carregando consultas…</div>
+        <div v-if="store.isLoading" class="empty-state">Loading appointments…</div>
 
         <template v-else-if="activeTab === 'active'">
           <KanbanBoard v-if="viewMode === 'kanban'" :appointments="store.appointments" @transition="handleTransition" />
@@ -242,7 +242,7 @@ function logout() {
 
         <div v-else class="history-list">
           <p v-if="!historyAppointments.length && !store.isLoadingHistory" class="empty-state">
-            Nenhuma consulta no histórico ainda.
+            No appointments in the history yet.
           </p>
           <AppointmentCard
             v-for="appointment in historyAppointments"
@@ -250,9 +250,9 @@ function logout() {
             :appointment="appointment"
             @transition="(status) => handleTransition(appointment, status)"
           />
-          <p v-if="store.isLoadingHistory" class="empty-state">Carregando…</p>
+          <p v-if="store.isLoadingHistory" class="empty-state">Loading…</p>
           <button v-else-if="hasMoreHistory" class="btn btn-secondary load-more" @click="loadMoreHistory">
-            Carregar mais
+            Load more
           </button>
         </div>
       </main>

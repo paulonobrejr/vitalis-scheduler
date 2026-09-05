@@ -34,12 +34,12 @@ function handleAvailabilityChange(payload: { scheduledAt: string; valid: boolean
 
 function submit() {
   if (!patientId.value || !practitionerId.value || !scheduledAt.value) {
-    error.value = 'Preencha paciente, profissional e horário.'
+    error.value = 'Fill in patient, practitioner and time.'
     return
   }
 
   if (!isTimeValid.value) {
-    error.value = 'Escolha um horário dentro da disponibilidade do profissional.'
+    error.value = 'Choose a time within the practitioner\'s availability.'
     return
   }
 
@@ -62,20 +62,20 @@ function submit() {
       tabindex="-1"
     >
       <span class="dialog-icon" aria-hidden="true">+</span>
-      <h3 id="schedule-dialog-title">Agendar consulta</h3>
+      <h3 id="schedule-dialog-title">Schedule appointment</h3>
 
       <label class="field">
-        Paciente
+        Patient
         <select v-model="patientId">
-          <option :value="null" disabled>Selecione um paciente</option>
+          <option :value="null" disabled>Select a patient</option>
           <option v-for="p in directory.patients" :key="p.id" :value="p.id">{{ p.name }}</option>
         </select>
       </label>
 
       <label class="field">
-        Profissional
+        Practitioner
         <select v-model="practitionerId">
-          <option :value="null" disabled>Selecione um profissional</option>
+          <option :value="null" disabled>Select a practitioner</option>
           <option v-for="p in directory.practitioners" :key="p.id" :value="p.id">
             {{ p.name }} · {{ p.specialty }}
           </option>
@@ -88,13 +88,13 @@ function submit() {
         :practitioner-name="selectedPractitioner.name"
         @change="handleAvailabilityChange"
       />
-      <p v-else class="availability-placeholder">Selecione um profissional para ver os horários disponíveis.</p>
+      <p v-else class="availability-placeholder">Select a practitioner to see available times.</p>
 
       <p v-if="error" class="error">{{ error }}</p>
 
       <footer class="dialog-actions">
-        <button class="btn btn-secondary" @click="emit('close')">Cancelar</button>
-        <button class="btn btn-primary" @click="submit">Agendar</button>
+        <button class="btn btn-secondary" @click="emit('close')">Cancel</button>
+        <button class="btn btn-primary" @click="submit">Schedule</button>
       </footer>
     </div>
   </div>

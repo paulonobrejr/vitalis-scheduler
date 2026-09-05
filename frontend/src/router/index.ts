@@ -16,7 +16,7 @@ const router = createRouter({
       component: () => import('../views/AppointmentsBoardView.vue'),
     },
     {
-      path: '/cadastros',
+      path: '/directory',
       name: 'directory',
       component: () => import('../views/DirectoryView.vue'),
       meta: { requiresReception: true },

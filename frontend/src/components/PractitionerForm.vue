@@ -9,13 +9,13 @@ const emit = defineEmits<{
 }>()
 
 const WEEKDAYS = [
-  { value: 1, label: 'Segunda' },
-  { value: 2, label: 'Terça' },
-  { value: 3, label: 'Quarta' },
-  { value: 4, label: 'Quinta' },
-  { value: 5, label: 'Sexta' },
-  { value: 6, label: 'Sábado' },
-  { value: 0, label: 'Domingo' },
+  { value: 1, label: 'Monday' },
+  { value: 2, label: 'Tuesday' },
+  { value: 3, label: 'Wednesday' },
+  { value: 4, label: 'Thursday' },
+  { value: 5, label: 'Friday' },
+  { value: 6, label: 'Saturday' },
+  { value: 0, label: 'Sunday' },
 ]
 
 const name = ref('')
@@ -36,12 +36,12 @@ function submit() {
   error.value = ''
 
   if (!name.value || !specialty.value) {
-    error.value = 'Preencha nome e especialidade.'
+    error.value = 'Fill in name and specialty.'
     return
   }
 
   if (availabilities.value.some((a) => a.ends_at <= a.starts_at)) {
-    error.value = 'O horário final deve ser depois do horário inicial em cada disponibilidade.'
+    error.value = 'The end time must be after the start time in each availability window.'
     return
   }
 
@@ -52,17 +52,17 @@ function submit() {
 <template>
   <form class="form" @submit.prevent="submit">
     <label class="field">
-      Nome
+      Name
       <input v-model="name" type="text" :disabled="disabled" />
     </label>
 
     <label class="field">
-      Especialidade
+      Specialty
       <input v-model="specialty" type="text" :disabled="disabled" />
     </label>
 
     <div class="availabilities">
-      <p class="section-label">Disponibilidade semanal</p>
+      <p class="section-label">Weekly availability</p>
       <div v-for="(availability, index) in availabilities" :key="index" class="availability-row">
         <select v-model.number="availability.weekday" :disabled="disabled">
           <option v-for="day in WEEKDAYS" :key="day.value" :value="day.value">{{ day.label }}</option>
@@ -79,14 +79,14 @@ function submit() {
         </button>
       </div>
       <button type="button" class="btn-secondary" :disabled="disabled" @click="addAvailability">
-        + Adicionar horário
+        + Add time slot
       </button>
     </div>
 
     <p v-if="error" class="error">{{ error }}</p>
 
     <button class="btn-primary" type="submit" :disabled="disabled">
-      {{ disabled ? 'Salvando…' : '+ Cadastrar profissional' }}
+      {{ disabled ? 'Saving…' : '+ Register practitioner' }}
     </button>
   </form>
 </template>

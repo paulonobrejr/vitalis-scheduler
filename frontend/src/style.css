@@ -73,7 +73,7 @@ textarea {
   flex-direction: column;
 }
 
-/* Evita selecionar texto da tela inteira enquanto um card do Kanban é arrastado. */
+/* Prevents selecting the whole page's text while a Kanban card is being dragged. */
 body.dragging {
   -webkit-user-select: none;
   user-select: none;
@@ -92,7 +92,7 @@ body.dragging {
   padding-inline: 24px;
 }
 
-/* Botões — usados em Login, board e diálogos */
+/* Buttons — used in Login, board and dialogs */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -149,7 +149,7 @@ body.dragging {
   box-shadow: rgba(225, 29, 72, 0.3) 0 6px 16px;
 }
 
-/* Botões de transição de status — usados no card do Kanban, na Lista e na Agenda */
+/* Status transition buttons — used in the Kanban card, List and Agenda */
 .action-btn {
   border: 1px solid var(--border);
   background: var(--bg);
@@ -183,7 +183,7 @@ body.dragging {
   color: var(--status-no_show);
 }
 
-/* Campos de formulário — usados em Login e diálogos */
+/* Form fields — used in Login and dialogs */
 .field {
   display: flex;
   flex-direction: column;
@@ -215,7 +215,7 @@ body.dragging {
   box-shadow: 0 0 0 3px var(--accent-bg);
 }
 
-/* Diálogos — Cancel/Reschedule/ScheduleAppointment */
+/* Dialogs — Cancel/Reschedule/ScheduleAppointment */
 .dialog-overlay {
   position: fixed;
   inset: 0;

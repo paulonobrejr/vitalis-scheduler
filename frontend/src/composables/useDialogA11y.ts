@@ -1,6 +1,6 @@
 import { onMounted, onUnmounted, useTemplateRef } from 'vue'
 
-// Requer ref="dialog" no elemento raiz do modal no template.
+// Requires ref="dialog" on the modal's root element in the template.
 export function useDialogA11y(onClose: () => void) {
   const dialogRef = useTemplateRef<HTMLElement>('dialog')
 

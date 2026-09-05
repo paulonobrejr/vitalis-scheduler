@@ -1,38 +1,38 @@
 # Vitalis Scheduler — Frontend
 
-Interface em Vue 3 (Composition API, TypeScript, Pinia, Vite) para o
-kanban de consultas. Para visão geral do projeto e instruções de execução via
-Docker, veja o [README raiz](../README.md).
+Vue 3 interface (Composition API, TypeScript, Pinia, Vite) for the
+appointments kanban. For a project overview and instructions to run via
+Docker, see the [root README](../README.md).
 
-## Executando isoladamente (sem Docker)
+## Running standalone (without Docker)
 
-Pré-requisitos: Node 20+, backend rodando (ver [backend/README.md](../backend/README.md)).
+Prerequisites: Node 20+, backend running (see [backend/README.md](../backend/README.md)).
 
 ```bash
 npm install
 npm run dev
 ```
 
-Configure `VITE_API_BASE_URL` em um `.env` local caso a API não esteja em
-`http://localhost:8000/api` (ver `docker-compose.yml` na raiz).
+Set `VITE_API_BASE_URL` in a local `.env` if the API isn't at
+`http://localhost:8000/api` (see `docker-compose.yml` at the root).
 
-## Comandos úteis
+## Useful commands
 
 ```bash
-npm run dev      # servidor de desenvolvimento (Vite)
-npm run build    # type-check (vue-tsc) + build de produção
-npm run test     # testes unitários (Vitest)
+npm run dev      # development server (Vite)
+npm run build    # type-check (vue-tsc) + production build
+npm run test     # unit tests (Vitest)
 ```
 
-## Estrutura relevante
+## Relevant structure
 
 ```
-src/components/    componentes de UI (diálogos, cards, badges)
-src/composables/   lógica reutilizável (ex.: apresentação de status)
-src/stores/        estado global (Pinia): auth, appointments, directory
-src/services/      cliente HTTP (Axios) e integração com a API
-src/router/        rotas e guard de autenticação
+src/components/    UI components (dialogs, cards, badges)
+src/composables/   reusable logic (e.g. status presentation)
+src/stores/        global state (Pinia): auth, appointments, directory
+src/services/      HTTP client (Axios) and API integration
+src/router/        routes and authentication guard
 ```
 
-Regras de negócio, decisões de acessibilidade e detalhes de cada tela estão
-documentados no [README raiz](../README.md).
+Business rules, accessibility decisions and details of each screen are
+documented in the [root README](../README.md).

@@ -1,11 +1,11 @@
 import type { Availability } from '../types/api'
 
-// Indice 0 = domingo ... 6 = sabado, mesma convencao do Carbon 'w' usada no
-// backend (Practitioner::hasAvailabilityFor) e de Date.getDay() no browser.
-export const WEEKDAY_LABELS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+// Index 0 = Sunday ... 6 = Saturday, same convention as Carbon's 'w' used in
+// the backend (Practitioner::hasAvailabilityFor) and Date.getDay() in the browser.
+export const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
-// Evita usar `new Date('YYYY-MM-DD')`, que o browser interpreta como UTC
-// meia-noite e pode "voltar" um dia dependendo do fuso local.
+// Avoids using `new Date('YYYY-MM-DD')`, which the browser interprets as UTC
+// midnight and can roll back a day depending on the local timezone.
 export function weekdayFromDateInput(dateValue: string): number | null {
   const [year, month, day] = dateValue.split('-').map(Number)
   if (!year || !month || !day) return null

@@ -17,10 +17,10 @@ export interface Patient {
   birth_date: string
 }
 
-// Representacao minima do paciente dentro de uma consulta - a API
-// (PatientSummaryResource) so envia id e nome aqui; dado sensivel do
-// paciente (cpf/telefone/e-mail/nascimento) fica restrito a GET /patients,
-// que nenhuma tela de consulta precisa consumir.
+// Minimal patient representation within an appointment - the API
+// (PatientSummaryResource) only sends id and name here; sensitive patient
+// data (cpf/phone/email/birth date) is restricted to GET /patients, which no
+// appointment screen needs to consume.
 export interface PatientSummary {
   id: number
   name: string

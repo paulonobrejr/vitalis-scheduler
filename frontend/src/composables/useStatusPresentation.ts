@@ -1,10 +1,9 @@
 import type { AppointmentStatusValue } from '../types/api'
 
 /**
- * Cor + icone + rotulo por status, num unico lugar. O desafio pede
- * explicitamente para diferenciar visualmente "Cancelada" de "Não
- * Compareceu" - por isso cada status tem um icone distinto, nao so uma
- * cor (que sozinha falha para usuarios com daltonismo).
+ * Color + icon + label per status, in a single place. "Cancelled" and
+ * "No-Show" must be visually distinguishable, so each status gets a
+ * distinct icon, not just a color (which alone fails for color-blind users).
  */
 const PRESENTATION: Record<AppointmentStatusValue, { color: string; icon: string }> = {
   scheduled: { color: 'var(--status-scheduled)', icon: '🕘' },

@@ -13,9 +13,9 @@ const emit = defineEmits<{
 }>()
 
 const ACTIVE_COLUMNS: { status: 'scheduled' | 'confirmed' | 'in_progress'; label: string }[] = [
-  { status: 'scheduled', label: 'Agendada' },
-  { status: 'confirmed', label: 'Confirmada' },
-  { status: 'in_progress', label: 'Em Atendimento' },
+  { status: 'scheduled', label: 'Scheduled' },
+  { status: 'confirmed', label: 'Confirmed' },
+  { status: 'in_progress', label: 'In Progress' },
 ]
 
 const columnCards = reactive<Record<'scheduled' | 'confirmed' | 'in_progress', Appointment[]>>({
@@ -61,7 +61,7 @@ function onDragEnd() {
         {{ column.label }}
         <span class="count">{{ columnCards[column.status].length }}</span>
       </h2>
-      <p v-if="!columnCards[column.status].length" class="empty-column">Nenhuma consulta</p>
+      <p v-if="!columnCards[column.status].length" class="empty-column">No appointments</p>
       <draggable
         v-model="columnCards[column.status]"
         item-key="id"

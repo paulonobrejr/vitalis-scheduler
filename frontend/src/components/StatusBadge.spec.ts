@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest'
 import StatusBadge from './StatusBadge.vue'
 
 describe('StatusBadge', () => {
-  it('marca o ícone como aria-hidden para não duplicar leitura em screen readers', () => {
+  it('marks the icon as aria-hidden to avoid duplicate reading in screen readers', () => {
     const wrapper = mount(StatusBadge, {
-      props: { status: 'no_show', label: 'Não Compareceu' },
+      props: { status: 'no_show', label: 'No-Show' },
     })
 
     const icon = wrapper.find('[aria-hidden="true"]')
     expect(icon.exists()).toBe(true)
-    expect(wrapper.text()).toContain('Não Compareceu')
+    expect(wrapper.text()).toContain('No-Show')
   })
 })

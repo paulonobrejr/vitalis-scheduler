@@ -49,9 +49,9 @@ watch(pendingConfirmation, async (value) => {
   confirmDialog.value?.focus()
 })
 
-// Cancelamento e remarcação já abrem seus próprios diálogos (com motivo e
-// nova data) no componente pai — só as transições diretas passam pelo modal
-// de confirmação genérico daqui.
+// Cancellation and rescheduling already open their own dialogs (with reason
+// and new date) in the parent component — only direct transitions go through
+// the generic confirmation modal here.
 function selectTransition(appointment: Appointment, transition: StatusTransition) {
   openMenuId.value = null
   if (transition.value === 'cancelled' || transition.value === 'rescheduled') {
@@ -70,15 +70,15 @@ function confirmPending() {
 
 <template>
   <div class="list-wrapper">
-    <p v-if="!sorted.length" class="empty-state">Nenhuma consulta ativa.</p>
+    <p v-if="!sorted.length" class="empty-state">No active appointments.</p>
     <table v-else class="appointment-table">
       <thead>
         <tr>
           <th>Status</th>
-          <th>Paciente</th>
-          <th>Profissional</th>
-          <th>Data e horário</th>
-          <th>Ações</th>
+          <th>Patient</th>
+          <th>Practitioner</th>
+          <th>Date and time</th>
+          <th>Actions</th>
         </tr>
       </thead>
       <tbody>
@@ -97,7 +97,7 @@ function confirmPending() {
                 type="button"
                 aria-haspopup="true"
                 :aria-expanded="openMenuId === appointment.id"
-                aria-label="Mais ações"
+                aria-label="More actions"
                 @click="toggleMenu(appointment.id)"
               >
                 ⋯
@@ -132,14 +132,14 @@ function confirmPending() {
         tabindex="-1"
       >
         <span class="dialog-icon" aria-hidden="true">?</span>
-        <h3 id="confirm-status-title">Confirmar alteração de status</h3>
+        <h3 id="confirm-status-title">Confirm status change</h3>
         <p class="confirm-text">
-          Mudar o status da consulta de <strong>{{ pendingConfirmation.appointment.patient.name }}</strong> para
+          Change <strong>{{ pendingConfirmation.appointment.patient.name }}</strong>'s appointment status to
           <strong>{{ pendingConfirmation.transition.label }}</strong>?
         </p>
         <footer class="dialog-actions">
-          <button class="btn btn-secondary" @click="pendingConfirmation = null">Cancelar</button>
-          <button class="btn btn-primary" @click="confirmPending">Confirmar</button>
+          <button class="btn btn-secondary" @click="pendingConfirmation = null">Cancel</button>
+          <button class="btn btn-primary" @click="confirmPending">Confirm</button>
         </footer>
       </div>
     </div>

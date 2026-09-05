@@ -3,8 +3,8 @@ import { ref } from 'vue'
 import api from '../services/api'
 import type { Availability, PaginatedResponse, PaginationMeta, Patient, Practitioner } from '../types/api'
 
-// Usado tanto para popular selects (ensureLoaded) quanto pela tela de
-// cadastro (/cadastros, ver DirectoryView.vue), que lista e cria registros.
+// Used both to populate selects (ensureLoaded) and by the directory screen
+// (/directory, see DirectoryView.vue), which lists and creates records.
 export const useDirectoryStore = defineStore('directory', () => {
   const patients = ref<Patient[]>([])
   const patientsMeta = ref<PaginationMeta | null>(null)
