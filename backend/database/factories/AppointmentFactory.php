@@ -50,7 +50,7 @@ class AppointmentFactory extends Factory
         return $this->state(fn () => [
             'status' => AppointmentStatus::Cancelled,
             'cancellation_initiator' => 'clinic',
-            'cancellation_reason' => 'Motivo de teste.',
+            'cancellation_reason' => 'Test reason.',
             'cancelled_at' => now(),
         ]);
     }
@@ -61,12 +61,12 @@ class AppointmentFactory extends Factory
     }
 
     /**
-     * Gera um horario dentro da janela padrao seg-sex 08h-18h, para casar
-     * com o estado padrao criado por PractitionerFactory::withWeekdayAvailability().
+     * Generates a time within the default Mon-Fri 8am-6pm window, to match
+     * the default state created by PractitionerFactory::withWeekdayAvailability().
      */
     private function nextWeekdaySlot(): Carbon
     {
-        $date = Carbon::now()->addWeek()->startOfWeek()->addDay(); // proxima terca-feira
+        $date = Carbon::now()->addWeek()->startOfWeek()->addDay(); // next Tuesday
         $hour = $this->faker->numberBetween(8, 16);
 
         return $date->setTime($hour, 0);

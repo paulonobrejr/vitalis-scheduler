@@ -10,7 +10,7 @@ use App\Notifications\AppointmentStatusChangedNotification;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Notification;
 
-test('confirmar uma consulta enfileira a notificacao ao paciente', function () {
+test('confirming an appointment queues the notification to the patient', function () {
     Notification::fake();
 
     $practitioner = Practitioner::factory()->withWeekdayAvailability()->create();
@@ -26,7 +26,7 @@ test('confirmar uma consulta enfileira a notificacao ao paciente', function () {
     );
 });
 
-test('uma falha ao agendar nao dispara nenhuma notificacao', function () {
+test('a scheduling failure does not trigger any notification', function () {
     Notification::fake();
 
     $practitioner = Practitioner::factory()->withWeekdayAvailability()->create();
@@ -38,9 +38,9 @@ test('uma falha ao agendar nao dispara nenhuma notificacao', function () {
     );
 
     try {
-        app(CancelAppointmentAction::class)->execute(999999, CancellationInitiator::Patient, 'inexistente');
+        app(CancelAppointmentAction::class)->execute(999999, CancellationInitiator::Patient, 'nonexistent');
     } catch (Throwable) {
-        // esperado: consulta nao existe
+        // expected: appointment does not exist
     }
 
     Notification::assertNothingSent();

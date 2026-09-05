@@ -18,20 +18,20 @@ class PractitionerFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => 'Dr(a). '.$this->faker->lastName(),
+            'name' => 'Dr. '.$this->faker->lastName(),
             'specialty' => $this->faker->randomElement([
-                'Clínica Geral',
-                'Cardiologia',
-                'Dermatologia',
-                'Pediatria',
-                'Ortopedia',
+                'General Practice',
+                'Cardiology',
+                'Dermatology',
+                'Pediatrics',
+                'Orthopedics',
             ]),
         ];
     }
 
     /**
-     * Cria o profissional ja com uma janela de atendimento padrao
-     * (segunda a sexta, 08h-18h).
+     * Creates the practitioner already with a default availability window
+     * (Monday to Friday, 8am-6pm).
      */
     public function withWeekdayAvailability(): static
     {

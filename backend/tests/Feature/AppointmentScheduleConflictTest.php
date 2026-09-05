@@ -6,11 +6,11 @@ use App\Domain\Appointment\Exceptions\ScheduleConflictException;
 use App\Models\Patient;
 
 /**
- * Prova que a exclusion constraint (docs/adr/0005) cobre sobreposicao real
- * de horario, nao so o mesmo scheduled_at exato - a limitacao que a ADR
- * 0002 documentava como conhecida.
+ * Proves that the exclusion constraint (docs/adr/0005) covers real time
+ * overlap, not just the exact same scheduled_at - the limitation ADR 0002
+ * documented as known.
  */
-test('confirmar uma consulta que sobrepoe parcialmente outra ja confirmada gera conflito', function () {
+test('confirming an appointment that partially overlaps another already-confirmed one raises a conflict', function () {
     $practitioner = aPractitionerWithAvailability();
     $scheduler = new ScheduleAppointmentAction();
     $confirmer = new ConfirmAppointmentAction(app(\App\Domain\Notification\Contracts\AppointmentNotifier::class));
@@ -20,15 +20,15 @@ test('confirmar uma consulta que sobrepoe parcialmente outra ja confirmada gera 
     $first = $scheduler->execute(Patient::factory()->create()->id, $practitioner->id, $slot, 30);
     $confirmer->execute($first->id);
 
-    // Comeca 15 minutos depois da primeira (10:15), mas ainda dentro do
-    // intervalo 10:00-10:30 ja confirmado.
+    // Starts 15 minutes after the first one (10:15), but still within the
+    // already-confirmed 10:00-10:30 window.
     $second = $scheduler->execute(Patient::factory()->create()->id, $practitioner->id, $slot->copy()->addMinutes(15), 30);
 
     expect(fn () => $confirmer->execute($second->id))
         ->toThrow(ScheduleConflictException::class);
 });
 
-test('confirmar duas consultas consecutivas sem sobreposicao funciona normalmente', function () {
+test('confirming two consecutive appointments without overlap works normally', function () {
     $practitioner = aPractitionerWithAvailability();
     $scheduler = new ScheduleAppointmentAction();
     $confirmer = new ConfirmAppointmentAction(app(\App\Domain\Notification\Contracts\AppointmentNotifier::class));

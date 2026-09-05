@@ -7,21 +7,21 @@ use App\Models\Practitioner;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
-// Dados de pacientes/profissionais sao mockados; o foco do desafio e o
-// ciclo de vida da consulta.
+// Patient/practitioner data is mocked; the focus is the appointment
+// lifecycle.
 class DemoSeeder extends Seeder
 {
     public function run(): void
     {
-        if (User::where('email', 'recepcao@vitalis.example')->exists()) {
-            $this->command->info('Dados de demonstração já existem, seed ignorado.');
+        if (User::where('email', 'reception@vitalis.example')->exists()) {
+            $this->command->info('Demo data already exists, seed skipped.');
 
             return;
         }
 
         $reception = User::factory()->create([
-            'name' => 'Recepção Vitalis',
-            'email' => 'recepcao@vitalis.example',
+            'name' => 'Vitalis Reception',
+            'email' => 'reception@vitalis.example',
         ]);
 
         $practitioners = Practitioner::factory()
@@ -31,15 +31,15 @@ class DemoSeeder extends Seeder
 
         User::factory()->practitionerUser($practitioners->first())->create([
             'name' => $practitioners->first()->name,
-            'email' => 'profissional@vitalis.example',
+            'email' => 'practitioner@vitalis.example',
         ]);
 
         $patients = Patient::factory()->count(12)->create();
 
         $this->call(DemoAppointmentsSeeder::class);
 
-        $this->command->info("Usuários de demonstração:\n"
-            ."  recepção: {$reception->email} / password\n"
-            .'  profissional: profissional@vitalis.example / password');
+        $this->command->info("Demo users:\n"
+            ."  reception: {$reception->email} / password\n"
+            .'  practitioner: practitioner@vitalis.example / password');
     }
 }

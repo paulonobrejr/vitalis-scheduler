@@ -8,13 +8,13 @@ use App\Models\Practitioner;
 use Illuminate\Support\Facades\Process;
 
 /**
- * Reproduz duas requisicoes de confirmacao realmente simultaneas (dois
- * processos PHP, duas conexoes de banco distintas) tentando confirmar
- * duas consultas "Agendada" diferentes para o mesmo profissional e
- * horario. Exatamente uma deve vencer - a outra deve receber o erro de
- * conflito de agenda. Ver docs/adr/0002-concorrencia-no-conflito-de-agenda.md.
+ * Reproduces two genuinely simultaneous confirmation requests (two PHP
+ * processes, two distinct database connections) trying to confirm two
+ * different "Scheduled" appointments for the same practitioner and time.
+ * Exactly one must win - the other must receive the schedule conflict error.
+ * See docs/adr/0002-schedule-conflict-concurrency.md.
  */
-test('apenas uma de duas confirmacoes simultaneas para o mesmo horario vence', function () {
+test('only one of two simultaneous confirmations for the same time wins', function () {
     $practitioner = Practitioner::factory()->withWeekdayAvailability()->create();
     $slot = Carbon\Carbon::now()->next(Carbon\Carbon::TUESDAY)->setTime(10, 0);
 
@@ -26,8 +26,8 @@ test('apenas uma de duas confirmacoes simultaneas para o mesmo horario vence', f
         'php', 'artisan', 'appointments:confirm-cli', (string) $id,
     ];
 
-    // Dispara os dois processos antes de esperar por qualquer um deles,
-    // para que suas transacoes de banco se sobreponham no tempo de verdade.
+    // Starts both processes before waiting on either of them, so their
+    // database transactions genuinely overlap in time.
     $processes = [
         Process::path(base_path())->timeout(30)->start($command($first->id)),
         Process::path(base_path())->timeout(30)->start($command($second->id)),
@@ -49,12 +49,12 @@ test('apenas uma de duas confirmacoes simultaneas para o mesmo horario vence', f
 });
 
 /**
- * Mesmo cenario, mas para o buraco de duplicidade: duas requisicoes de
- * agendamento realmente simultaneas (dois processos PHP) para o MESMO
- * paciente, MESMO profissional e MESMO horario. Exatamente uma deve vencer -
- * a outra deve receber o erro de duplicidade, nunca as duas com sucesso.
+ * Same scenario, but for the duplicate-booking gap: two genuinely
+ * simultaneous scheduling requests (two PHP processes) for the SAME
+ * patient, SAME practitioner and SAME time. Exactly one must win - the
+ * other must receive the duplicate error, never both succeeding.
  */
-test('apenas um de dois agendamentos simultaneos do mesmo paciente/horario vence', function () {
+test('only one of two simultaneous bookings for the same patient/time wins', function () {
     $practitioner = Practitioner::factory()->withWeekdayAvailability()->create();
     $patient = Patient::factory()->create();
     $slot = Carbon\Carbon::now()->next(Carbon\Carbon::TUESDAY)->setTime(11, 0);

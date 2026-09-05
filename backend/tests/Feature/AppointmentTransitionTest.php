@@ -28,7 +28,7 @@ function aPractitionerWithAvailability(): Practitioner
     return Practitioner::factory()->withWeekdayAvailability()->create();
 }
 
-test('agendar uma consulta dentro da janela de disponibilidade tem sucesso e comeca como agendada', function () {
+test('scheduling an appointment within the availability window succeeds and starts as scheduled', function () {
     $practitioner = aPractitionerWithAvailability();
     $patient = Patient::factory()->create();
 
@@ -43,18 +43,18 @@ test('agendar uma consulta dentro da janela de disponibilidade tem sucesso e com
         ->and($appointment->statusHistories()->first()->to_status)->toBe(AppointmentStatus::Scheduled);
 });
 
-test('agendar fora da janela de disponibilidade do profissional falha', function () {
+test('scheduling outside the practitioner\'s availability window fails', function () {
     $practitioner = aPractitionerWithAvailability();
     $patient = Patient::factory()->create();
 
     (new ScheduleAppointmentAction)->execute(
         $patient->id,
         $practitioner->id,
-        aWeekdaySlot(hour: 22), // fora do expediente 08h-18h
+        aWeekdaySlot(hour: 22), // outside the 8am-6pm window
     );
 })->throws(OutsideAvailabilityException::class);
 
-test('confirmar uma consulta agendada tem sucesso e registra o historico', function () {
+test('confirming a scheduled appointment succeeds and records the history', function () {
     $practitioner = aPractitionerWithAvailability();
     $patient = Patient::factory()->create();
     $appointment = (new ScheduleAppointmentAction)->execute($patient->id, $practitioner->id, aWeekdaySlot());
@@ -68,7 +68,7 @@ test('confirmar uma consulta agendada tem sucesso e registra o historico', funct
         ->and($lastHistory->to_status)->toBe(AppointmentStatus::Confirmed);
 });
 
-test('ciclo completo: agendada -> confirmada -> em atendimento -> realizada', function () {
+test('full cycle: scheduled -> confirmed -> in progress -> completed', function () {
     $practitioner = aPractitionerWithAvailability();
     $patient = Patient::factory()->create();
     $appointment = (new ScheduleAppointmentAction)->execute($patient->id, $practitioner->id, aWeekdaySlot());
@@ -81,34 +81,34 @@ test('ciclo completo: agendada -> confirmada -> em atendimento -> realizada', fu
         ->and($completed->statusHistories()->count())->toBe(4);
 });
 
-test('nao e possivel pular direto de agendada para em atendimento', function () {
+test('it is not possible to jump directly from scheduled to in progress', function () {
     $appointment = Appointment::factory()->create(['status' => AppointmentStatus::Scheduled]);
 
     (new StartAppointmentAction)->execute($appointment->id);
 })->throws(InvalidTransitionException::class);
 
-test('estados finais nao aceitam nenhuma nova transicao', function () {
+test('final states do not accept any new transition', function () {
     $appointment = Appointment::factory()->completed()->create();
 
     app(ConfirmAppointmentAction::class)->execute($appointment->id);
 })->throws(InvalidTransitionException::class);
 
-test('cancelar registra iniciador e motivo', function () {
+test('cancelling records the initiator and reason', function () {
     $appointment = Appointment::factory()->confirmed()->create();
 
     $cancelled = app(CancelAppointmentAction::class)->execute(
         $appointment->id,
         CancellationInitiator::Patient,
-        'Imprevisto pessoal.',
+        'Personal emergency.',
     );
 
     expect($cancelled->status)->toBe(AppointmentStatus::Cancelled)
         ->and($cancelled->cancellation_initiator)->toBe(CancellationInitiator::Patient)
-        ->and($cancelled->cancellation_reason)->toBe('Imprevisto pessoal.')
+        ->and($cancelled->cancellation_reason)->toBe('Personal emergency.')
         ->and($cancelled->cancelled_at)->not->toBeNull();
 });
 
-test('cancelamento com menos de 24h de antecedencia e marcado como em cima da hora', function () {
+test('cancelling with less than 24h notice is flagged as last minute', function () {
     $appointment = Appointment::factory()->confirmed()->create([
         'scheduled_at' => now()->addHours(3),
     ]);
@@ -116,13 +116,13 @@ test('cancelamento com menos de 24h de antecedencia e marcado como em cima da ho
     $cancelled = app(CancelAppointmentAction::class)->execute(
         $appointment->id,
         CancellationInitiator::Clinic,
-        'Profissional indisponível.',
+        'Practitioner unavailable.',
     );
 
     expect($cancelled->isLateCancellation())->toBeTrue();
 });
 
-test('cancelamento com mais de 24h de antecedencia nao e em cima da hora', function () {
+test('cancelling with more than 24h notice is not last minute', function () {
     $appointment = Appointment::factory()->confirmed()->create([
         'scheduled_at' => now()->addDays(5),
     ]);
@@ -130,13 +130,13 @@ test('cancelamento com mais de 24h de antecedencia nao e em cima da hora', funct
     $cancelled = app(CancelAppointmentAction::class)->execute(
         $appointment->id,
         CancellationInitiator::Clinic,
-        'Reorganização de agenda.',
+        'Schedule reorganization.',
     );
 
     expect($cancelled->isLateCancellation())->toBeFalse();
 });
 
-test('marcar nao compareceu so e permitido a partir de confirmada', function () {
+test('marking no-show is only allowed from confirmed', function () {
     $appointment = Appointment::factory()->confirmed()->create();
 
     $result = (new MarkNoShowAction)->execute($appointment->id);
@@ -144,7 +144,7 @@ test('marcar nao compareceu so e permitido a partir de confirmada', function () 
     expect($result->status)->toBe(AppointmentStatus::NoShow);
 });
 
-test('remarcar preserva o registro original e vincula a nova consulta', function () {
+test('rescheduling preserves the original record and links the new appointment', function () {
     $practitioner = aPractitionerWithAvailability();
     $original = Appointment::factory()->confirmed()->create([
         'practitioner_id' => $practitioner->id,
@@ -164,7 +164,7 @@ test('remarcar preserva o registro original e vincula a nova consulta', function
         ->and($original->rescheduledTo->id)->toBe($newAppointment->id);
 });
 
-test('rescheduled_to_id aparece na listagem da consulta remarcada, nao so ao busca-la por id', function () {
+test('rescheduled_to_id shows up in the rescheduled appointment listing, not just when fetched by id', function () {
     $user = User::factory()->create();
     $practitioner = aPractitionerWithAvailability();
     $original = Appointment::factory()->confirmed()->create([
@@ -180,7 +180,7 @@ test('rescheduled_to_id aparece na listagem da consulta remarcada, nao so ao bus
     expect($response->json('data.0.rescheduled_to_id'))->toBe($newAppointment->id);
 });
 
-test('o mesmo paciente nao pode agendar duas vezes o mesmo profissional/horario', function () {
+test('the same patient cannot schedule the same practitioner/time twice', function () {
     $practitioner = aPractitionerWithAvailability();
     $patient = Patient::factory()->create();
 
@@ -189,7 +189,7 @@ test('o mesmo paciente nao pode agendar duas vezes o mesmo profissional/horario'
     (new ScheduleAppointmentAction)->execute($patient->id, $practitioner->id, aWeekdaySlot());
 })->throws(DuplicatePatientAppointmentException::class);
 
-test('pacientes diferentes ainda podem agendar o mesmo profissional/horario (concorrencia legitima)', function () {
+test('different patients can still schedule the same practitioner/time (legitimate concurrency)', function () {
     $practitioner = aPractitionerWithAvailability();
     $slot = aWeekdaySlot();
 
@@ -201,7 +201,7 @@ test('pacientes diferentes ainda podem agendar o mesmo profissional/horario (con
         ->and($first->id)->not->toBe($second->id);
 });
 
-test('remarcar para um horario que colide com outra consulta ativa do mesmo paciente e bloqueado', function () {
+test('rescheduling to a time that collides with another active appointment of the same patient is blocked', function () {
     $practitioner = aPractitionerWithAvailability();
     $patient = Patient::factory()->create();
 

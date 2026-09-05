@@ -9,7 +9,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
-test('recepcao ve o cpf completo do paciente', function () {
+test('reception sees the patient\'s full cpf', function () {
     $reception = User::factory()->create(['role' => UserRole::Reception]);
     $patient = Patient::factory()->create(['cpf' => '12345678901']);
 
@@ -18,7 +18,7 @@ test('recepcao ve o cpf completo do paciente', function () {
     $response->assertOk()->assertJsonPath('cpf', '12345678901');
 });
 
-test('profissional ve o cpf mascarado de um paciente com quem tem consulta', function () {
+test('practitioner sees the masked cpf of a patient they have an appointment with', function () {
     $practitioner = Practitioner::factory()->withWeekdayAvailability()->create();
     $user = User::factory()->practitionerUser($practitioner)->create();
     $patient = Patient::factory()->create(['cpf' => '12345678901']);
@@ -31,7 +31,7 @@ test('profissional ve o cpf mascarado de um paciente com quem tem consulta', fun
     $response->assertOk()->assertJsonPath('cpf', '***.***.***-01');
 });
 
-test('profissional nao pode ver paciente com quem nunca teve consulta', function () {
+test('practitioner cannot see a patient they never had an appointment with', function () {
     $practitioner = Practitioner::factory()->create();
     $user = User::factory()->practitionerUser($practitioner)->create();
     $patient = Patient::factory()->create();
@@ -41,11 +41,11 @@ test('profissional nao pode ver paciente com quem nunca teve consulta', function
     $response->assertForbidden();
 });
 
-test('listagem de pacientes do profissional so traz quem tem consulta com ele', function () {
+test('practitioner\'s patient listing only brings those with an appointment with them', function () {
     $practitioner = Practitioner::factory()->withWeekdayAvailability()->create();
     $user = User::factory()->practitionerUser($practitioner)->create();
     $ownPatient = Patient::factory()->create();
-    Patient::factory()->create(); // paciente de outro profissional, nunca atendido por este
+    Patient::factory()->create(); // another practitioner's patient, never seen by this one
 
     $slot = Carbon::now()->next(Carbon::TUESDAY)->setTime(10, 0);
     (new ScheduleAppointmentAction)->execute($ownPatient->id, $practitioner->id, $slot);
@@ -57,7 +57,7 @@ test('listagem de pacientes do profissional so traz quem tem consulta com ele', 
         ->and($response->json('data.0.id'))->toBe($ownPatient->id);
 });
 
-test('consulta expoe apenas id e nome do paciente, nunca cpf/telefone/e-mail/nascimento', function () {
+test('appointment exposes only the patient\'s id and name, never cpf/phone/email/birth date', function () {
     $reception = User::factory()->create(['role' => UserRole::Reception]);
     $practitioner = Practitioner::factory()->withWeekdayAvailability()->create();
     $patient = Patient::factory()->create();
@@ -76,28 +76,28 @@ test('consulta expoe apenas id e nome do paciente, nunca cpf/telefone/e-mail/nas
         ->assertJsonMissingPath('patient.birth_date');
 });
 
-test('profissional nao pode cadastrar paciente', function () {
+test('practitioner cannot register a patient', function () {
     $practitioner = Practitioner::factory()->create();
     $user = User::factory()->practitionerUser($practitioner)->create();
 
     $response = $this->actingAs($user)->postJson('/api/patients', [
-        'name' => 'Novo Paciente',
+        'name' => 'New Patient',
         'cpf' => '98765432100',
         'phone' => '11999999999',
-        'email' => 'novo@example.com',
+        'email' => 'new@example.com',
         'birth_date' => '1990-01-01',
     ]);
 
     $response->assertForbidden();
 });
 
-test('requisicao sem autenticacao e rejeitada', function () {
+test('unauthenticated request is rejected', function () {
     $response = $this->getJson('/api/patients');
 
     $response->assertUnauthorized();
 });
 
-test('cpf e armazenado cifrado no banco, nao em texto simples', function () {
+test('cpf is stored encrypted in the database, not in plain text', function () {
     $patient = Patient::factory()->create(['cpf' => '12345678901']);
 
     $raw = DB::table('patients')->where('id', $patient->id)->value('cpf');
@@ -106,15 +106,15 @@ test('cpf e armazenado cifrado no banco, nao em texto simples', function () {
         ->and(Crypt::decryptString($raw))->toBe('12345678901');
 });
 
-test('nao permite cadastrar dois pacientes com o mesmo cpf', function () {
+test('does not allow registering two patients with the same cpf', function () {
     $reception = User::factory()->create(['role' => UserRole::Reception]);
     Patient::factory()->create(['cpf' => '11122233344']);
 
     $response = $this->actingAs($reception)->postJson('/api/patients', [
-        'name' => 'Outro Paciente',
+        'name' => 'Another Patient',
         'cpf' => '11122233344',
         'phone' => '11999999999',
-        'email' => 'outro@example.com',
+        'email' => 'another@example.com',
         'birth_date' => '1990-01-01',
     ]);
 

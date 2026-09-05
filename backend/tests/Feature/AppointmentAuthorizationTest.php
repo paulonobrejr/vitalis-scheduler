@@ -6,7 +6,7 @@ use App\Models\Practitioner;
 use App\Models\User;
 use Carbon\Carbon;
 
-test('profissional so ve as proprias consultas na listagem', function () {
+test('practitioner only sees their own appointments in the listing', function () {
     $practitionerA = Practitioner::factory()->withWeekdayAvailability()->create();
     $practitionerB = Practitioner::factory()->withWeekdayAvailability()->create();
     $userA = User::factory()->practitionerUser($practitionerA)->create();
@@ -23,7 +23,7 @@ test('profissional so ve as proprias consultas na listagem', function () {
     expect($response->json('data.0.practitioner.id'))->toBe($practitionerA->id);
 });
 
-test('profissional nao pode movimentar consulta de outro profissional', function () {
+test('practitioner cannot move another practitioner\'s appointment', function () {
     $practitionerA = Practitioner::factory()->withWeekdayAvailability()->create();
     $practitionerB = Practitioner::factory()->withWeekdayAvailability()->create();
     $userA = User::factory()->practitionerUser($practitionerA)->create();

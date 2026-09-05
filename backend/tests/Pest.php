@@ -20,11 +20,11 @@ pest()->extend(TestCase::class)
     ->in('Feature');
 
 /*
-| Os testes de concorrencia disparam processos PHP separados (cada um com
-| sua propria conexao de banco) para simular requisicoes realmente
-| simultaneas. RefreshDatabase envolve cada teste numa transacao que nunca
-| e commitada, entao os dados criados no teste ficariam invisiveis para os
-| processos filhos. DatabaseTruncation persiste de verdade (e limpa depois).
+| Concurrency tests spawn separate PHP processes (each with its own
+| database connection) to simulate genuinely simultaneous requests.
+| RefreshDatabase wraps each test in a transaction that's never committed,
+| so data created in the test would be invisible to the child processes.
+| DatabaseTruncation persists for real (and cleans up afterward).
 */
 pest()->extend(TestCase::class)
     ->use(DatabaseTruncation::class)
