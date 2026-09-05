@@ -1,27 +1,28 @@
-# Guia de deploy (Railway + Vercel)
+# Deploy guide (Railway + Vercel)
 
-Deploy não é obrigatório pelo desafio, mas é citado como diferencial. Este guia
-assume que você já tem contas gratuitas no [Railway](https://railway.app) e na
-[Vercel](https://vercel.com), conectadas à sua conta do GitHub — ambos os passos
-abaixo exigem login/autorização que só você pode fazer.
+Deploying isn't required to run the project locally, but shows it running on real
+infrastructure rather than just `docker compose`. This guide assumes you already have
+free accounts on [Railway](https://railway.app) and [Vercel](https://vercel.com),
+connected to your GitHub account — both steps below require a login/authorization only
+you can do.
 
-## 1. Backend + Postgres no Railway
+## 1. Backend + Postgres on Railway
 
-1. No painel do Railway, **New Project → Deploy from GitHub repo** e selecione
+1. In the Railway dashboard, **New Project → Deploy from GitHub repo** and select
    `vitalis-scheduler`.
-2. Quando o Railway perguntar o **Root Directory** do serviço, defina `backend`
-   (o repositório é um monorepo).
-3. Em **Settings → Build**, confirme que o **Builder** está como **Nixpacks**
-   (não Dockerfile) — o `backend/nixpacks.toml` já define o comando de start
-   correto (roda `migrate --force` antes de subir o servidor).
-4. Adicione um banco: **New → Database → Add PostgreSQL** dentro do mesmo projeto.
-5. No serviço do backend, adicione as variáveis de ambiente (**Variables**):
+2. When Railway asks for the service's **Root Directory**, set it to `backend`
+   (the repository is a monorepo).
+3. Under **Settings → Build**, confirm the **Builder** is set to **Nixpacks**
+   (not Dockerfile) — `backend/nixpacks.toml` already defines the correct start
+   command (runs `migrate --force` before starting the server).
+4. Add a database: **New → Database → Add PostgreSQL** within the same project.
+5. On the backend service, add the environment variables (**Variables**):
 
    ```
    APP_NAME=Vitalis Scheduler
    APP_ENV=production
    APP_DEBUG=false
-   APP_KEY=                      # gere com: php artisan key:generate --show
+   APP_KEY=                      # generate with: php artisan key:generate --show
    APP_URL=${{RAILWAY_PUBLIC_DOMAIN}}
    DB_CONNECTION=pgsql
    DB_HOST=${{Postgres.PGHOST}}
@@ -32,48 +33,48 @@ abaixo exigem login/autorização que só você pode fazer.
    SESSION_DRIVER=database
    CACHE_STORE=database
    QUEUE_CONNECTION=database
-   MAIL_MAILER=log               # ou configure um provedor real (Resend, SES, etc)
-   CORS_ALLOWED_ORIGINS=https://<seu-projeto>.vercel.app
+   MAIL_MAILER=log               # or configure a real provider (Resend, SES, etc)
+   CORS_ALLOWED_ORIGINS=https://<your-project>.vercel.app
    ```
 
-   > Simplificamos para os drivers `database` (sessão/cache/fila) em vez de Redis
-   > para não depender de um segundo add-on só para a demo. Se quiser manter
-   > paridade total com o ambiente local (Redis), adicione **New → Database →
-   > Add Redis** e troque `SESSION_DRIVER`/`CACHE_STORE`/`QUEUE_CONNECTION` para
-   > `redis`, apontando `REDIS_HOST`/`REDIS_PORT`/`REDIS_PASSWORD` para as
-   > variáveis do plugin Redis do Railway.
+   > We simplified to the `database` drivers (session/cache/queue) instead of Redis
+   > to avoid depending on a second add-on just for the demo. If you want full
+   > parity with the local environment (Redis), add **New → Database →
+   > Add Redis** and switch `SESSION_DRIVER`/`CACHE_STORE`/`QUEUE_CONNECTION` to
+   > `redis`, pointing `REDIS_HOST`/`REDIS_PORT`/`REDIS_PASSWORD` to the
+   > Railway Redis plugin's variables.
 
-6. Rode o seed uma vez, pelo terminal do Railway (**Settings → Deploy → View
-   Logs → </> icon** para abrir um shell) ou localmente apontando para o banco
-   remoto:
+6. Run the seed once, through Railway's terminal (**Settings → Deploy → View
+   Logs → </> icon** to open a shell) or locally pointing at the remote
+   database:
 
    ```
    php artisan db:seed --force
    ```
 
-7. Se optar por manter filas assíncronas de verdade, crie um **segundo serviço**
-   no mesmo projeto Railway, mesmo repositório, mesmo Root Directory, mas com
-   **Start Command** customizado: `php artisan queue:work database --sleep=1 --tries=3`.
+7. If you want to keep real asynchronous queues, create a **second service**
+   in the same Railway project, same repository, same Root Directory, but with a
+   custom **Start Command**: `php artisan queue:work database --sleep=1 --tries=3`.
 
-## 2. Frontend no Vercel
+## 2. Frontend on Vercel
 
-1. **Add New → Project**, importe o repositório `vitalis-scheduler`.
-2. Em **Root Directory**, selecione `frontend`.
-3. O framework preset "Vite" é detectado automaticamente (`npm run build`,
-   saída em `dist/`). O `frontend/vercel.json` já garante o fallback de rotas
-   para o Vue Router funcionar em qualquer URL profunda (ex: recarregar a
-   página em `/board`).
-4. Em **Environment Variables**, adicione:
+1. **Add New → Project**, import the `vitalis-scheduler` repository.
+2. Under **Root Directory**, select `frontend`.
+3. The "Vite" framework preset is auto-detected (`npm run build`,
+   output in `dist/`). `frontend/vercel.json` already ensures the route
+   fallback so Vue Router works on any deep URL (e.g. reloading the
+   page at `/board`).
+4. Under **Environment Variables**, add:
    ```
-   VITE_API_BASE_URL=https://<seu-backend>.up.railway.app/api
+   VITE_API_BASE_URL=https://<your-backend>.up.railway.app/api
    ```
-5. Deploy. Depois, volte ao Railway e atualize `CORS_ALLOWED_ORIGINS` com a URL
-   final gerada pela Vercel (evita depender de um domínio que só existe depois
-   do primeiro deploy).
+5. Deploy. Then go back to Railway and update `CORS_ALLOWED_ORIGINS` with the
+   final URL generated by Vercel (avoids depending on a domain that only exists
+   after the first deploy).
 
-## 3. Checklist pós-deploy
+## 3. Post-deploy checklist
 
-- [ ] `https://<backend>.up.railway.app/api/auth/login` responde (teste com
-      `curl -X POST ... -d '{"email":"recepcao@vitalis.example","password":"password"}'`).
-- [ ] O frontend na Vercel consegue logar e listar consultas sem erro de CORS.
-- [ ] Atualize os links no `README.md` (seção "Demonstração") com as URLs reais.
+- [ ] `https://<backend>.up.railway.app/api/auth/login` responds (test with
+      `curl -X POST ... -d '{"email":"reception@vitalis.example","password":"password"}'`).
+- [ ] The frontend on Vercel can log in and list appointments with no CORS error.
+- [ ] Update the links in `README.md` (the "Demo" section) with the real URLs.

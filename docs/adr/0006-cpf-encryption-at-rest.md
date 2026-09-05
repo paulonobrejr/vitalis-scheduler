@@ -1,35 +1,77 @@
-# ADR 0006 — Criptografia de CPF em repouso
+# ADR 0006 — CPF encryption at rest
 
 ## Status
-Aceito — substitui a decisão descrita na [ADR 0004](0004-autenticacao-e-minimizacao-de-dados-lgpd.md) de não criptografar o CPF em repouso, resolvendo o trade-off ali documentado.
+Accepted — replaces the decision described in [ADR 0004](0004-authentication-and-data-minimization-lgpd.md) not to encrypt the CPF at rest, resolving the trade-off documented there.
 
-## Contexto
+## Context
 
-A ADR 0004 minimizou a exposição do CPF **na API** (mascarado para quem não é recepção), mas deixou o valor em texto simples no banco (`patients.cpf`, `string(11)`). A própria ADR já registrava por que isso não tinha sido resolvido: o cast `encrypted` do Eloquent usa um IV aleatório a cada `save()`, então o mesmo CPF gera ciphertexts diferentes em cada gravação — o que quebra tanto o `unique` constraint quanto qualquer busca por igualdade de CPF.
+ADR 0004 minimized CPF exposure **in the API** (masked for anyone who isn't reception),
+but left the value in plain text in the database (`patients.cpf`, `string(11)`). That
+ADR already recorded why this hadn't been resolved: Eloquent's `encrypted` cast uses a
+random IV on every `save()`, so the same CPF produces different ciphertexts on each
+write — which breaks both the `unique` constraint and any equality lookup by CPF.
 
-Um acesso direto ao banco (dump, backup exposto, acesso indevido de operação) expunha o CPF de qualquer paciente em texto simples, independentemente de quem estivesse autenticado na API.
+Direct database access (a dump, an exposed backup, improper operational access) exposed
+any patient's CPF in plain text, regardless of who was authenticated against the API.
 
-## Decisão
+## Decision
 
-1. **`cpf` passa a usar o cast `encrypted`** do Eloquent (`app/Models/Patient.php`). A leitura/escrita do atributo continua transparente para o resto do código (`$patient->cpf` sempre retorna o texto simples decriptado) — só o valor persistido em `patients.cpf` no banco é ciphertext.
-2. **Nova coluna `cpf_hash`** (HMAC-SHA256, determinístico) funciona como **índice cego**: dado o mesmo CPF, sempre produz o mesmo hash, permitindo lookup e a constraint `unique` que o valor cifrado não pode mais sustentar. É recalculada automaticamente num hook `static::saving()` no model sempre que `cpf` está "dirty" — nenhum outro código precisa se preocupar em mantê-la sincronizada.
-3. **Chave do HMAC dedicada** (`config('patients.cpf_hash_key')`, env `CPF_HASH_KEY`), separada da `APP_KEY` usada pela criptografia do valor em si — duas finalidades criptográficas distintas não devem compartilhar a mesma chave. Cai para `APP_KEY` se `CPF_HASH_KEY` não estiver definida, para não impor configuração extra em ambientes de desenvolvimento/demonstração.
-4. **`StorePatientRequest`** troca a regra `unique:patients,cpf` (que comparava contra o ciphertext e nunca encontraria duplicata) por uma validação que consulta `cpf_hash`.
-5. **Migration de backfill** (`2026_08_11_000002_encrypt_cpf_and_add_hash_to_patients_table.php`) alarga a coluna `cpf` para `TEXT` (ciphertext é maior que 11 caracteres), popula `cpf_hash` e cifra qualquer CPF pré-existente, lendo/gravando via `DB::table()` em vez do Eloquent — hidratar via `Patient::find()` nesse ponto específico tentaria decriptar um valor que na migration ainda está em texto simples.
+1. **`cpf` now uses Eloquent's `encrypted` cast** (`app/Models/Patient.php`). Reading/
+   writing the attribute stays transparent for the rest of the code (`$patient->cpf`
+   always returns the decrypted plain text) — only the value persisted in
+   `patients.cpf` in the database is ciphertext.
+2. **New `cpf_hash` column** (deterministic HMAC-SHA256) acts as a **blind index**:
+   given the same CPF, it always produces the same hash, enabling lookup and the
+   `unique` constraint that the encrypted value can no longer sustain. It's
+   automatically recalculated in a `static::saving()` hook on the model whenever `cpf`
+   is dirty — no other code needs to worry about keeping it in sync.
+3. **Dedicated HMAC key** (`config('patients.cpf_hash_key')`, env `CPF_HASH_KEY`),
+   separate from the `APP_KEY` used to encrypt the value itself — two distinct
+   cryptographic purposes shouldn't share the same key. Falls back to `APP_KEY` if
+   `CPF_HASH_KEY` isn't set, to avoid imposing extra configuration in development/demo
+   environments.
+4. **`StorePatientRequest`** replaces the `unique:patients,cpf` rule (which compared
+   against the ciphertext and would never find a duplicate) with a validation that
+   queries `cpf_hash`.
+5. **Backfill migration**
+   (`2026_08_11_000002_encrypt_cpf_and_add_hash_to_patients_table.php`) widens the `cpf`
+   column to `TEXT` (ciphertext is larger than 11 characters), populates `cpf_hash` and
+   encrypts any pre-existing CPF, reading/writing via `DB::table()` instead of Eloquent
+   — hydrating via `Patient::find()` at that specific point would try to decrypt a value
+   that's still plain text in the migration.
 
-## Alternativas consideradas
+## Alternatives considered
 
-- **Hash unidirecional (SHA-256 puro) sem criptografia reversível**: resolveria unicidade, mas a recepção legitimamente precisa ver o CPF completo (é dado necessário para conferência de identidade do paciente) — um hash não é reversível, então precisaria manter o texto simples em algum outro lugar, não resolvendo o problema original.
-- **Criptografia em nível de coluna do próprio Postgres (`pgcrypto`)**: move a responsabilidade para o banco, mas a chave acabaria vivendo em SQL/configuração do banco em vez de num único lugar já gerenciado pela aplicação (`APP_KEY`/`.env`), fragmentando onde os segredos criptográficos do sistema vivem.
-- **Reaproveitar `APP_KEY` também para o HMAC do índice cego**: mais simples (uma env var só), mas mistura duas finalidades criptográficas na mesma chave. Uma chave dedicada, com fallback para `APP_KEY`, aceita o mesmo custo operacional em dev enquanto permite rotação/isolamento independente em produção.
+- **One-way hash (plain SHA-256) with no reversible encryption**: would solve
+  uniqueness, but reception legitimately needs to see the full CPF (it's required data
+  for verifying the patient's identity) — a hash isn't reversible, so the plain text
+  would need to live somewhere else, not solving the original problem.
+- **Column-level encryption at the Postgres level (`pgcrypto`)**: moves the
+  responsibility to the database, but the key would end up living in SQL/database
+  configuration instead of the single place already managed by the application
+  (`APP_KEY`/`.env`), fragmenting where the system's cryptographic secrets live.
+- **Reuse `APP_KEY` for the blind index's HMAC too**: simpler (a single env var), but
+  mixes two cryptographic purposes in the same key. A dedicated key, with a fallback to
+  `APP_KEY`, accepts the same operational cost in dev while allowing independent
+  rotation/isolation in production.
 
-## Consequências
+## Consequences
 
-**Positivas**
-- Um acesso direto ao banco (dump, backup, acesso indevido a uma réplica) já não expõe CPFs em texto simples.
-- A minimização na API (ADR 0004) continua funcionando sem alteração — o cast decripta de forma transparente antes do `PatientResource` decidir mascarar ou não.
-- A unicidade de CPF continua garantida no banco (constraint `unique` em `cpf_hash`), não só na aplicação.
+**Positive**
+- Direct database access (a dump, a backup, improper access to a replica) no longer
+  exposes CPFs in plain text.
+- API minimization (ADR 0004) keeps working unchanged — the cast transparently
+  decrypts before `PatientResource` decides whether to mask it.
+- CPF uniqueness is still guaranteed at the database level (`unique` constraint on
+  `cpf_hash`), not just in the application.
 
 **Trade-offs**
-- `cpf_hash` é, por definição, um valor determinístico derivado do CPF — quem tiver acesso ao banco e souber o CPF de alguém pode confirmar se essa pessoa é paciente (correlação), mesmo sem conseguir ler o CPF de volta a partir do hash. Aceitável porque o propósito explícito da coluna é permitir exatamente esse tipo de lookup determinístico; o valor protegido é o CPF em si, não a existência do cadastro.
-- Qualquer busca futura por "CPF parcial" (ex: os 2 últimos dígitos, para conferência visual) precisaria ser feita em memória sobre o valor decriptado, não via índice do banco — não é um caso de uso hoje, mas documentado para quem for adicionar essa busca depois.
+- `cpf_hash` is, by definition, a deterministic value derived from the CPF — anyone
+  with database access who knows someone's CPF can confirm whether that person is a
+  patient (correlation), even without being able to read the CPF back from the hash.
+  Acceptable because the column's explicit purpose is to enable exactly this kind of
+  deterministic lookup; the protected value is the CPF itself, not the existence of the
+  record.
+- Any future search by "partial CPF" (e.g. the last 2 digits, for visual verification)
+  would need to be done in memory over the decrypted value, not via a database index —
+  not a use case today, but documented for whoever adds that search later.

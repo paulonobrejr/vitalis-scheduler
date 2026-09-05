@@ -1,43 +1,45 @@
-# ADR 0003 — Isolamento da dependência de notificação
+# ADR 0003 — Notification dependency isolation
 
 ## Status
-Aceito
+Accepted
 
-## Contexto
+## Context
 
-Sempre que uma consulta muda de status, o paciente precisa ser avisado. O domínio de
-agendamento não deveria conhecer o canal de entrega (e-mail hoje, SMS ou WhatsApp
-amanhã), e uma falha ou lentidão do provedor de e-mail não pode travar a resposta HTTP
-nem fazer parte da transação de banco que já persistiu a mudança de status.
+Whenever an appointment changes status, the patient needs to be notified. The
+scheduling domain shouldn't know about the delivery channel (email today, SMS or
+WhatsApp tomorrow), and a failure or slowness in the email provider must not block the
+HTTP response or be part of the database transaction that already persisted the status
+change.
 
-## Decisão
+## Decision
 
-1. **Contrato de domínio**: `App\Domain\Notification\Contracts\AppointmentNotifier`
-   define `notifyStatusChanged(Appointment $appointment): void`. As Actions dependem só
-   dessa interface, injetada via constructor.
-2. **Implementação isolada**: `MailAppointmentNotifier` implementa o contrato via
-   `Notification` do Laravel. O binding vive só em `AppServiceProvider::register()` —
-   trocar o canal significa escrever uma nova classe e trocar uma linha.
-3. **Assíncrono via fila (Redis)**: `AppointmentStatusChangedNotification` implementa
-   `ShouldQueue`; o envio nunca acontece na thread da requisição HTTP.
-4. **Disparo depois do commit**: cada Action chama `notifyStatusChanged(...)` depois
-   que `DB::transaction(...)` retorna. Se a transação falhar, a notificação nunca é
-   despachada.
+1. **Domain contract**: `App\Domain\Notification\Contracts\AppointmentNotifier`
+   defines `notifyStatusChanged(Appointment $appointment): void`. The Actions depend
+   only on this interface, injected via the constructor.
+2. **Isolated implementation**: `MailAppointmentNotifier` implements the contract via
+   Laravel's `Notification`. The binding lives only in `AppServiceProvider::register()`
+   — swapping the channel means writing a new class and changing one line.
+3. **Asynchronous via queue (Redis)**: `AppointmentStatusChangedNotification` implements
+   `ShouldQueue`; sending never happens on the HTTP request thread.
+4. **Fired after commit**: each Action calls `notifyStatusChanged(...)` after
+   `DB::transaction(...)` returns. If the transaction fails, the notification is never
+   dispatched.
 
-Se o SMTP estiver fora do ar, o job fica na fila do Redis e tenta de novo (`tries=3`,
-`backoff=30s`) — a confirmação já foi persistida e respondida bem antes disso.
+If SMTP is down, the job stays in the Redis queue and retries (`tries=3`,
+`backoff=30s`) — the confirmation has already been persisted and the response sent well
+before that.
 
-## Consequências
+## Consequences
 
-**Positivas**
-- Zero acoplamento entre regras de agendamento e mecanismo de envio.
-- Falha do canal de notificação é invisível para confirmar/cancelar/remarcar.
-- Testável sem side-effects reais: `Notification::fake()` verifica que o job certo foi
-  enfileirado (`tests/Feature/AppointmentNotificationTest.php`).
+**Positive**
+- Zero coupling between scheduling rules and the delivery mechanism.
+- Notification channel failure is invisible to confirm/cancel/reschedule.
+- Testable without real side effects: `Notification::fake()` verifies the right job was
+  queued (`tests/Feature/AppointmentNotificationTest.php`).
 
 **Trade-offs**
-- Uma falha permanente do canal (ex: credenciais SMTP inválidas) só aparece nos logs do
-  worker — não há alerta operacional para "notificações falhando silenciosamente".
-- Se o Redis cair, notificações não são enfileiradas até ele voltar — aceitável já que
-  o Redis também serve cache/sessão, então uma queda dele já afetaria outras partes da
-  aplicação.
+- A permanent channel failure (e.g. invalid SMTP credentials) only shows up in worker
+  logs — there's no operational alert for "notifications silently failing".
+- If Redis goes down, notifications aren't queued until it's back — acceptable since
+  Redis also serves cache/session, so an outage there would already affect other parts
+  of the application.

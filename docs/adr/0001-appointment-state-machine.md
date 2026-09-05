@@ -1,45 +1,43 @@
-# ADR 0001 — Máquina de estados da consulta
+# ADR 0001 — Appointment state machine
 
 ## Status
-Aceito
+Accepted
 
-## Contexto
+## Context
 
-O ciclo de vida da consulta (Agendada → Confirmada → Em Atendimento → Realizada, com
-desvios possíveis para Cancelada, Não Compareceu e Remarcada) precisa impedir
-transições inválidas, permitir que cada transição aplique regras próprias (motivo de
-cancelamento, criação de consulta ao remarcar, etc.) e manter um histórico de auditoria
-sem depender de disciplina manual em cada endpoint.
+The appointment lifecycle (Scheduled → Confirmed → In Progress → Completed, with
+possible detours to Cancelled, No-Show and Rescheduled) needs to prevent invalid
+transitions, let each transition apply its own rules (cancellation reason, creating a
+new appointment on reschedule, etc.) and keep an audit trail without relying on manual
+discipline in every endpoint.
 
-## Decisão
+## Decision
 
-Três peças, sem dependência externa (`spatie/laravel-model-states` foi considerado e
-descartado por adicionar uma camada de abstração desproporcional ao tamanho do
-projeto):
+Three pieces, no external dependency (`spatie/laravel-model-states` was considered and
+dropped for adding an abstraction layer disproportionate to the project's size):
 
-1. **`AppointmentStatus`** (enum PHP nativo, backed por string): única fonte de verdade
-   sobre transições válidas, via `AppointmentStatus::transitionsTo()`.
-2. **Uma Action por transição** (`ConfirmAppointmentAction`, `CancelAppointmentAction`,
-   etc, em `app/Domain/Appointment/Actions`): carrega a consulta com lock, valida a
-   transição contra o enum (via `TransitionAction`), aplica as regras específicas e
-   salva.
-3. **`AppointmentObserver`**: grava a entrada no histórico de auditoria comparando o
-   status original com o novo, nos eventos `created`/`updated` do Eloquent — nenhuma
-   Action precisa se lembrar de gravar o histórico manualmente.
+1. **`AppointmentStatus`** (native PHP backed enum): single source of truth for valid
+   transitions, via `AppointmentStatus::transitionsTo()`.
+2. **One Action per transition** (`ConfirmAppointmentAction`, `CancelAppointmentAction`,
+   etc, in `app/Domain/Appointment/Actions`): locks the appointment, validates the
+   transition against the enum (via `TransitionAction`), applies the transition-specific
+   rules and saves.
+3. **`AppointmentObserver`**: writes the audit history entry by comparing the original
+   status with the new one, on Eloquent's `created`/`updated` events — no Action needs
+   to remember to record history manually.
 
-## Consequências
+## Consequences
 
-**Positivas**
-- Cada Action é uma unidade pequena e testável isoladamente (ver
+**Positive**
+- Each Action is a small, independently testable unit (see
   `tests/Feature/AppointmentTransitionTest.php`).
-- Adicionar uma transição significa tocar em `transitionsTo()` e criar uma nova Action;
-  histórico e notificação já funcionam por composição.
-- Transição inválida vira `InvalidTransitionException` com mensagem em português, sem
-  jargão técnico.
+- Adding a transition means touching `transitionsTo()` and creating a new Action;
+  history and notifications already work through composition.
+- An invalid transition becomes an `InvalidTransitionException` with a plain-language
+  message, no technical jargon.
 
 **Trade-offs**
-- Sem hooks declarativos de entrada/saída de estado (`onEnter`/`onExit`) — se o número
-  de efeitos colaterais por transição crescer muito, a solução própria pode pedir mais
-  estrutura.
-- Transições vivem em código, não numa tabela de configuração — mudar o fluxo exige
+- No declarative state entry/exit hooks (`onEnter`/`onExit`) — if the number of side
+  effects per transition grows a lot, the custom solution may call for more structure.
+- Transitions live in code, not in a configuration table — changing the flow requires a
   deploy.

@@ -1,17 +1,25 @@
-# ADR 0005 — Exclusion constraint para sobreposição real de horários
+# ADR 0005 — Exclusion constraint for real time overlap
 
 ## Status
-Aceito — substitui a estratégia de banco descrita na [ADR 0002](0002-concorrencia-no-conflito-de-agenda.md), cujo trade-off ("consultas com durações diferentes que se sobrepõem parcialmente não são pegas pelo unique index") fica resolvido por esta decisão.
+Accepted — replaces the database strategy described in [ADR 0002](0002-schedule-conflict-concurrency.md), whose trade-off ("appointments with different durations that partially overlap are not caught by the unique index") is resolved by this decision.
 
-## Contexto
+## Context
 
-A ADR 0002 estabeleceu a defesa em profundidade contra conflito de agenda sob concorrência: checagem otimista com `lockForUpdate()` + unique index parcial no Postgres como árbitro final. Esse unique index, porém, comparava apenas `(practitioner_id, scheduled_at)` — ou seja, só pegava duas consultas confirmadas com o **mesmo instante de início exato**.
+ADR 0002 established defense in depth against schedule conflicts under concurrency:
+optimistic check with `lockForUpdate()` + partial unique index in Postgres as the final
+arbiter. That unique index, however, only compared `(practitioner_id, scheduled_at)` —
+i.e. it only caught two confirmed appointments with the **exact same start instant**.
 
-Isso deixava passar um caso real: uma consulta de 45 minutos às 10:00 (10:00–10:45) e outra de 30 minutos às 10:20 (10:20–10:50) têm `scheduled_at` diferentes, mas se sobrepõem por 25 minutos. O unique index não via conflito nenhum entre elas.
+That let a real case slip through: a 45-minute appointment at 10:00 (10:00–10:45) and
+another 30-minute one at 10:20 (10:20–10:50) have different `scheduled_at` values, but
+overlap for 25 minutes. The unique index saw no conflict between them.
 
-## Decisão
+## Decision
 
-Trocar o unique index por uma **exclusion constraint do Postgres**, usando a extensão `btree_gist` para poder combinar, num mesmo índice GiST, igualdade sobre `practitioner_id` (tipo inteiro) com sobreposição de intervalo (`&&`) sobre o range de tempo real de cada consulta:
+Replace the unique index with a **Postgres exclusion constraint**, using the
+`btree_gist` extension to combine, in a single GiST index, equality on
+`practitioner_id` (integer type) with interval overlap (`&&`) over each appointment's
+actual time range:
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS btree_gist;
@@ -25,23 +33,60 @@ EXCLUDE USING gist (
 WHERE (status IN ('confirmed', 'in_progress'));
 ```
 
-O range é construído como `[)` (fechado no início, aberto no fim) de propósito: duas consultas consecutivas (10:00–10:30 e 10:30–11:00) não devem ser consideradas sobrepostas.
+The range is built as `[)` (closed at the start, open at the end) on purpose: two
+consecutive appointments (10:00–10:30 and 10:30–11:00) should not be considered
+overlapping.
 
-A checagem otimista em `ConfirmAppointmentAction` (a primeira camada, com `lockForUpdate()`) muda de uma comparação de igualdade (`scheduled_at = ?`) para a mesma lógica de sobreposição de intervalos usada pela constraint: `inicio1 < fim2 AND inicio2 < fim1`. O `catch` em torno do `save()` passa a capturar `\Illuminate\Database\QueryException` (em vez de só `UniqueConstraintViolationException`) e inspeciona o SQLSTATE retornado pelo Postgres — `23P01` (`exclusion_violation`, o código específico para constraints `EXCLUDE`) ou `23505` (`unique_violation`, mantido por segurança caso alguma constraint unique continue existindo em outro lugar) — antes de traduzir para `ScheduleConflictException`. Qualquer outro erro de banco é relançado sem tradução.
+The optimistic check in `ConfirmAppointmentAction` (the first layer, with
+`lockForUpdate()`) changes from an equality comparison (`scheduled_at = ?`) to the same
+interval overlap logic used by the constraint: `start1 < end2 AND start2 < end1`. The
+`catch` around `save()` now catches `\Illuminate\Database\QueryException` (instead of
+just `UniqueConstraintViolationException`) and inspects the SQLSTATE returned by
+Postgres — `23P01` (`exclusion_violation`, the specific code for `EXCLUDE` constraints)
+or `23505` (`unique_violation`, kept as a safeguard in case some unique constraint still
+exists elsewhere) — before translating it to `ScheduleConflictException`. Any other
+database error is re-thrown untranslated.
 
-## Alternativas consideradas
+## Alternatives considered
 
-- **Manter o unique index e mover a checagem de sobreposição só para a aplicação**: perderia a garantia de "o banco é o árbitro final" que a ADR 0002 valoriza — um bug futuro na checagem otimista voltaria a poder gerar duas consultas confirmadas sobrepostas.
-- **Coluna gerada armazenando o range (`tsrange` materializado) em vez de expressão inline na constraint**: adicionaria uma coluna redundante (derivável de `scheduled_at` + `duration_minutes`) só para simplificar a leitura do SQL da migration; a expressão inline evita esse dado duplicado ao custo de uma linha de SQL um pouco mais densa.
+- **Keep the unique index and move the overlap check to the application only**: would
+  lose the "the database is the final arbiter" guarantee that ADR 0002 values — a
+  future bug in the optimistic check could once again produce two overlapping confirmed
+  appointments.
+- **Generated column storing the range (materialized `tsrange`) instead of an inline
+  expression in the constraint**: would add a redundant column (derivable from
+  `scheduled_at` + `duration_minutes`) just to simplify reading the migration's SQL; the
+  inline expression avoids that duplicated data at the cost of a slightly denser line of
+  SQL.
 
-## Consequências
+## Consequences
 
-**Positivas**
-- Cobre o caso real de sobreposição parcial entre consultas de durações diferentes, não só o mesmo horário de início.
-- Continua sendo uma garantia de banco, não só de aplicação — mesma robustez da estratégia original.
-- O teste de concorrência real (`tests/Concurrency/AppointmentConcurrencyTest.php`) continua válido sem alteração, porque duas consultas no mesmo `scheduled_at` exato também se sobrepõem no novo modelo.
+**Positive**
+- Covers the real case of partial overlap between appointments of different durations,
+  not just the same start time.
+- Remains a database-level guarantee, not just an application one — same robustness as
+  the original strategy.
+- The real concurrency test (`tests/Concurrency/AppointmentConcurrencyTest.php`) remains
+  valid unchanged, because two appointments at the exact same `scheduled_at` also
+  overlap under the new model.
 
 **Trade-offs**
-- Exige a extensão `btree_gist` habilitada no Postgres (`CREATE EXTENSION IF NOT EXISTS`, incluída na própria migration — a imagem oficial `postgres:16-alpine` usada no `docker-compose.yml` já traz os módulos contrib compilados, então não é necessário nenhum pacote adicional).
-- O SQLSTATE de violação de exclusion constraint (`23P01`) é diferente do de unique constraint (`23505`); o código de tratamento de erro em `ConfirmAppointmentAction` precisou passar a inspecionar o SQLSTATE diretamente em vez de depender só do tipo de exceção que o Laravel lança automaticamente (que hoje só mapeia violação de unique constraint).
-- **Descoberto ao rodar `tests/Concurrency/AppointmentConcurrencyTest.php` repetidamente contra Postgres real**: uma exclusion constraint via GiST é mais sujeita a deadlock entre duas transações concorrentes do que um unique index simples (a checagem de sobreposição no índice GiST pode fazer as duas transações travarem uma na outra - SQLSTATE `40P01`, "deadlock detected"). O Postgres resolve escolhendo uma das duas como "vítima" e abortando-a. Mitigado passando `3` tentativas para `DB::transaction()` em `ConfirmAppointmentAction` — o detector de erro de concorrência do Laravel (`Illuminate\Database\ConcurrencyErrorDetector`) já reconhece a mensagem "deadlock detected" do Postgres e reexecuta a closure automaticamente; na nova tentativa, a consulta vencedora já está visível como confirmada, e a checagem otimista devolve o conflito pela via normal.
+- Requires the `btree_gist` extension enabled in Postgres (`CREATE EXTENSION IF NOT
+  EXISTS`, included in the migration itself — the official `postgres:16-alpine` image
+  used in `docker-compose.yml` already ships the compiled contrib modules, so no
+  additional package is needed).
+- The SQLSTATE for an exclusion constraint violation (`23P01`) differs from a unique
+  constraint's (`23505`); the error-handling code in `ConfirmAppointmentAction` had to
+  start inspecting the SQLSTATE directly instead of relying solely on the exception type
+  Laravel throws automatically (which today only maps unique constraint violations).
+- **Discovered by running `tests/Concurrency/AppointmentConcurrencyTest.php` repeatedly
+  against real Postgres**: an exclusion constraint via GiST is more prone to deadlocks
+  between two concurrent transactions than a plain unique index (the overlap check in
+  the GiST index can make the two transactions lock each other out - SQLSTATE `40P01`,
+  "deadlock detected"). Postgres resolves this by picking one of the two as the
+  "victim" and aborting it. Mitigated by passing `3` attempts to `DB::transaction()` in
+  `ConfirmAppointmentAction` — Laravel's concurrency error detector
+  (`Illuminate\Database\ConcurrencyErrorDetector`) already recognizes Postgres's
+  "deadlock detected" message and automatically retries the closure; on retry, the
+  winning appointment is already visible as confirmed, and the optimistic check reports
+  the conflict through the normal path.

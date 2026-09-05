@@ -1,43 +1,43 @@
 # Vitalis Scheduler — Backend
 
-API REST em Laravel 13 (PHP 8.4) responsável pelas regras de negócio do
-agendamento de consultas. Para visão geral do projeto, arquitetura completa e
-instruções de execução via Docker, veja o [README raiz](../README.md).
+REST API in Laravel 13 (PHP 8.4) responsible for the appointment scheduling
+business rules. For a project overview, full architecture and instructions to
+run via Docker, see the [root README](../README.md).
 
-## Executando isoladamente (sem Docker)
+## Running standalone (without Docker)
 
-Pré-requisitos: PHP 8.2+, Composer, PostgreSQL local, Redis local.
+Prerequisites: PHP 8.2+, Composer, local PostgreSQL, local Redis.
 
 ```bash
 cp .env.example .env
-# edite DB_HOST, REDIS_HOST e MAIL_HOST no .env para 127.0.0.1
+# edit DB_HOST, REDIS_HOST and MAIL_HOST in .env to 127.0.0.1
 composer install
 php artisan key:generate
 php artisan migrate --seed
 php artisan serve
 
-# em outro terminal, para processar as notificações em fila:
+# in another terminal, to process queued notifications:
 php artisan queue:work
 ```
 
-## Comandos úteis
+## Useful commands
 
 ```bash
-php artisan test              # suíte de testes (Pest)
-./vendor/bin/pint             # formatação de código
-./vendor/bin/phpstan analyse  # análise estática (Larastan)
+php artisan test              # test suite (Pest)
+./vendor/bin/pint             # code formatting
+./vendor/bin/phpstan analyse  # static analysis (Larastan)
 ```
 
-## Estrutura relevante
+## Relevant structure
 
 ```
-app/Domain/         regras de negócio (Actions, Enums, exceptions de domínio)
-app/Http/           controllers, form requests, resources (camada HTTP)
+app/Domain/         business rules (Actions, Enums, domain exceptions)
+app/Http/           controllers, form requests, resources (HTTP layer)
 app/Models/         Eloquent models
-app/Observers/       trilha de auditoria automática
-app/Policies/       autorização (quem pode ver/mover o quê)
-tests/               Pest — Feature e Concurrency
+app/Observers/       automatic audit trail
+app/Policies/       authorization (who can see/move what)
+tests/               Pest — Feature and Concurrency
 ```
 
-Detalhes de regras de negócio, decisões de arquitetura (ADRs) e cobertura de
-testes estão documentados no [README raiz](../README.md).
+Business rule details, architecture decisions (ADRs) and test coverage are
+documented in the [root README](../README.md).
